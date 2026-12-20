@@ -120,7 +120,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B192C] text-[#F6F1E7]">
+    <div className="table-surface min-h-screen text-[#F2EAD9]">
       <TopBar
         publicState={publicState}
         isHost={isHost}

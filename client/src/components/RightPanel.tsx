@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Eye, Handshake, Lock, MessageSquare, Send, Sparkles } from 'lucide-react';
+import { Check, Eye, Handshake, Lock, MessageSquare, Send } from 'lucide-react';
 import {
   CARDS,
   COUNTRY_MAP,
@@ -7,6 +7,7 @@ import {
   type PlayerPrivateState,
   type RoomPublicState,
 } from '@konsey/shared';
+import { FolderClipSketch, PassedNoteSketch } from './Illustrations';
 
 interface RightPanelProps {
   publicState: RoomPublicState;
@@ -65,29 +66,30 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   );
 
   return (
-    <aside className="flex flex-col rounded-lg border border-slate-700/70 bg-[#10243E] p-3.5">
-      {/* Sekmeler */}
-      <div className="mb-3 grid grid-cols-2 gap-1.5 rounded bg-[#0B192C] p-1">
+    <aside className="placard-dark flex flex-col p-3.5">
+      {/* Dosya Sekmeleri */}
+      <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-[2px] border border-[#32473F] bg-[#131E1A] p-1">
         <button
           type="button"
           onClick={() => setTab('dossier')}
-          className={`cursor-pointer rounded py-1.5 text-xs font-bold transition ${
-            tab === 'dossier' ? 'bg-[#C9A227] text-[#0B192C]' : 'text-slate-300 hover:text-white'
+          className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[2px] py-1.5 text-xs font-bold transition ${
+            tab === 'dossier' ? 'bg-[#C6973F] text-[#1F1C18]' : 'text-[#C7BEB0] hover:text-white'
           }`}
         >
+          <FolderClipSketch className="h-4 w-4" />
           Gizli Dosyam
         </button>
         <button
           type="button"
           onClick={() => setTab('caucus')}
-          className={`flex cursor-pointer items-center justify-center gap-1 rounded py-1.5 text-xs font-bold transition ${
-            tab === 'caucus' ? 'bg-[#C9A227] text-[#0B192C]' : 'text-slate-300 hover:text-white'
+          className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[2px] py-1.5 text-xs font-bold transition ${
+            tab === 'caucus' ? 'bg-[#C6973F] text-[#1F1C18]' : 'text-[#C7BEB0] hover:text-white'
           }`}
         >
           <MessageSquare className="h-3.5 w-3.5" />
           Gizli Kulis
           {pendingIncomingPacts.length > 0 && (
-            <span className="rounded-full bg-red-600 px-1.5 text-[10px] text-white">
+            <span className="font-typewriter rounded-full bg-[#9E2A2B] px-1.5 text-[10px] text-white">
               {pendingIncomingPacts.length}
             </span>
           )}
@@ -97,53 +99,56 @@ export const RightPanel: React.FC<RightPanelProps> = ({
       {tab === 'dossier' ? (
         <div className="space-y-4">
           {myCountry && (
-            <div className="rounded border border-[#C9A227]/30 bg-[#0B192C]/80 p-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#C9A227]">
-                Ülke Yeteneğin ({myCountry.passiveTitle})
+            <div className="rounded-[2px] border border-[#C6973F]/40 bg-[#16221E] p-3">
+              <div className="font-typewriter text-[11px] font-bold uppercase tracking-wider text-[#C6973F]">
+                {myCountry.passiveTitle}
               </div>
-              <p className="mt-1 text-xs text-slate-200">{myCountry.passiveDescription}</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#E5DEC9]">
+                {myCountry.passiveDescription}
+              </p>
             </div>
           )}
 
-          {/* Gizli Ajandalar */}
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#C9A227]">
+            <h3 className="font-typewriter mb-2 text-xs font-bold uppercase tracking-wider text-[#C6973F]">
               Gizli Ajandaların
             </h3>
             <div className="space-y-2">
               {privateState.agendas.map((ag) => (
                 <div
                   key={ag.id}
-                  className={`rounded border p-2.5 text-xs ${
+                  className={`rounded-[2px] border p-2.5 text-xs ${
                     ag.completed
-                      ? 'border-emerald-500/60 bg-emerald-950/50 text-emerald-100'
-                      : 'border-slate-700 bg-[#0B192C]/70 text-slate-200'
+                      ? 'border-[#2E8B57] bg-[#193326] text-emerald-100'
+                      : 'border-[#32473F] bg-[#16221E]/85 text-[#E5DEC9]'
                   }`}
                 >
                   <div className="flex items-center justify-between font-bold">
                     <span className="flex items-center gap-1">
-                      {ag.completed && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
+                      {ag.completed && <Check className="h-3.5 w-3.5 text-emerald-400" />}
                       {ag.title}
                     </span>
-                    <span className="font-mono-code text-[#C9A227]">+{ag.points}p</span>
+                    <span className="font-typewriter text-[#C6973F]">+{ag.points}p</span>
                   </div>
-                  <p className="mt-1 text-slate-300">{ag.description}</p>
+                  <p className="mt-1 text-[#C7BEB0]">{ag.description}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* İstihbarat Açılımları */}
           {privateState.intelReveals.length > 0 && (
             <div>
-              <h3 className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-sky-300">
+              <h3 className="font-typewriter mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#C6973F]">
                 <Eye className="h-3.5 w-3.5" /> Lobi İstihbaratı
               </h3>
               <div className="space-y-1.5 text-xs">
                 {privateState.intelReveals.map((rev, i) => (
-                  <div key={i} className="rounded border border-sky-700/50 bg-sky-950/40 p-2">
-                    <span className="font-bold text-sky-200">{rev.targetCountryName}:</span>{' '}
-                    <span className="text-slate-200">
+                  <div
+                    key={i}
+                    className="rounded-[2px] border border-[#C6973F]/40 bg-[#16221E] p-2"
+                  >
+                    <span className="font-bold text-[#F2EAD9]">{rev.targetCountryName}:</span>{' '}
+                    <span className="text-[#C7BEB0]">
                       {rev.categories.map((c) => CATEGORY_TR[c] || c).join(', ')}
                     </span>
                   </div>
@@ -152,14 +157,13 @@ export const RightPanel: React.FC<RightPanelProps> = ({
             </div>
           )}
 
-          {/* MUN Kartları */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#C9A227]">
-                MUN Aksiyon Kartların
+              <h3 className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#C6973F]">
+                Konsey Aksiyon Kartların
               </h3>
               {me?.cardsLockedThisRound && (
-                <span className="flex items-center gap-1 text-[10px] text-red-400">
+                <span className="flex items-center gap-1 text-[10px] text-rose-300">
                   <Lock className="h-3 w-3" /> Bu Tur Kilitli
                 </span>
               )}
@@ -174,14 +178,14 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 return (
                   <div
                     key={card.id}
-                    className={`rounded border p-2.5 text-xs ${
+                    className={`rounded-[2px] border p-2.5 text-xs ${
                       card.used
-                        ? 'border-slate-800 bg-[#0B192C]/40 opacity-45'
-                        : 'border-slate-600 bg-[#0B192C]/80'
+                        ? 'border-[#273731] bg-[#141E1B] opacity-45'
+                        : 'border-[#C8BA9E]/40 bg-[#16221E]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#F6F1E7]">{def.name}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-editorial font-bold text-[#F2EAD9]">{def.name}</span>
                       <button
                         type="button"
                         disabled={disabled}
@@ -191,28 +195,27 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                           setCardTargetId(others[0]?.id ?? '');
                           setCardText('');
                         }}
-                        className="cursor-pointer rounded bg-[#C9A227] px-2.5 py-1 text-[11px] font-bold text-[#0B192C] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="font-typewriter cursor-pointer rounded-[2px] bg-[#C6973F] px-2.5 py-1 text-[11px] font-bold text-[#1F1C18] disabled:cursor-not-allowed disabled:opacity-35"
                       >
-                        {card.used ? 'Kullanıldı' : phaseOk ? 'Oyna' : 'Faz Bekle'}
+                        {card.used ? 'Kullanıldı' : phaseOk ? 'Oyna' : 'Bekle'}
                       </button>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-300">{def.description}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#C7BEB0]">
+                      {def.description}
+                    </p>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Kart Oynama Alt Formu */}
           {activeCard && (
-            <div className="rounded border border-[#C9A227] bg-[#163254] p-3 text-xs space-y-2.5">
-              <div className="flex items-center justify-between font-bold text-[#C9A227]">
-                <span className="flex items-center gap-1">
-                  <Sparkles className="h-3.5 w-3.5" /> {CARDS[activeCard.type].shortLabel} Kullan
-                </span>
+            <div className="space-y-2.5 rounded-[2px] border border-[#C6973F] bg-[#253831] p-3 text-xs">
+              <div className="flex items-center justify-between font-bold text-[#C6973F]">
+                <span className="font-typewriter">{CARDS[activeCard.type].shortLabel} KULLAN</span>
                 <button
                   onClick={() => setActiveCardId(null)}
-                  className="cursor-pointer text-slate-300 hover:text-white"
+                  className="cursor-pointer text-[#C7BEB0] hover:text-white"
                 >
                   İptal
                 </button>
@@ -222,7 +225,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 <select
                   value={cardProposalId}
                   onChange={(e) => setCardProposalId(e.target.value)}
-                  className="w-full rounded border border-slate-600 bg-[#0B192C] p-1.5 text-xs text-white"
+                  className="w-full rounded-[2px] border border-[#32473F] bg-[#131E1A] p-1.5 text-xs text-[#F2EAD9]"
                 >
                   {shortlisted.map((pr) => (
                     <option key={pr.id} value={pr.id}>
@@ -239,7 +242,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                   value={cardText}
                   onChange={(e) => setCardText(e.target.value)}
                   placeholder="Ek madde cümlesini yaz..."
-                  className="w-full rounded border border-slate-600 bg-[#0B192C] p-1.5 text-xs text-white"
+                  className="w-full rounded-[2px] border border-[#32473F] bg-[#131E1A] p-1.5 text-xs text-[#F2EAD9]"
                 />
               )}
 
@@ -247,7 +250,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 <select
                   value={cardTargetId}
                   onChange={(e) => setCardTargetId(e.target.value)}
-                  className="w-full rounded border border-slate-600 bg-[#0B192C] p-1.5 text-xs text-white"
+                  className="w-full rounded-[2px] border border-[#32473F] bg-[#131E1A] p-1.5 text-xs text-[#F2EAD9]"
                 >
                   {others.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -267,40 +270,39 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                   });
                   setActiveCardId(null);
                 }}
-                className="w-full cursor-pointer rounded bg-[#C9A227] py-1.5 font-bold text-[#0B192C]"
+                className="w-full cursor-pointer rounded-[2px] bg-[#C6973F] py-1.5 font-bold text-[#1F1C18]"
               >
-                Onayla ve Patlat
+                Onayla ve Uygula
               </button>
             </div>
           )}
         </div>
       ) : (
-        /* GİZLİ KULİS (DM + PAKT) */
         <div className="flex flex-col space-y-3">
           {pendingIncomingPacts.map((pk) => {
             const sender = publicState.players.find((p) => p.id === pk.fromId);
             return (
               <div
                 key={pk.id}
-                className="rounded border border-[#C9A227] bg-[#163254] p-2.5 text-xs"
+                className="rounded-[2px] border border-[#C6973F] bg-[#253831] p-2.5 text-xs"
               >
-                <div className="font-bold text-[#C9A227]">
+                <div className="font-bold text-[#C6973F]">
                   <Handshake className="mr-1 inline h-3.5 w-3.5" />
                   {sender?.countryFlag} {sender?.countryName} Gizli Pakt Teklif Etti!
                 </div>
-                <p className="mt-1 text-[11px] text-slate-200">
+                <p className="mt-1 text-[11px] text-[#E5DEC9]">
                   İkiniz de birbirinizin önergesine HAYIR basmazsanız +20 puan. İhanet edene +25!
                 </p>
                 <div className="mt-2 flex gap-2">
                   <button
                     onClick={() => onRespondPact(pk.id, true)}
-                    className="flex-1 cursor-pointer rounded bg-emerald-600 py-1 font-bold text-white"
+                    className="flex-1 cursor-pointer rounded-[2px] bg-[#1F6B45] py-1 font-bold text-white"
                   >
                     Kabul Et
                   </button>
                   <button
                     onClick={() => onRespondPact(pk.id, false)}
-                    className="flex-1 cursor-pointer rounded bg-red-700 py-1 font-bold text-white"
+                    className="flex-1 cursor-pointer rounded-[2px] bg-[#9E2A2B] py-1 font-bold text-white"
                   >
                     Reddet
                   </button>
@@ -310,14 +312,14 @@ export const RightPanel: React.FC<RightPanelProps> = ({
           })}
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase text-slate-400">
-              Kulis Yapılacak Delege
+            <label className="font-typewriter mb-1 block text-[11px] font-bold uppercase text-[#A89F91]">
+              Kulis Notu Gönderilecek Delege
             </label>
             <div className="flex gap-1.5">
               <select
                 value={peerId}
                 onChange={(e) => setWhisperTargetId(e.target.value)}
-                className="flex-1 rounded border border-slate-600 bg-[#0B192C] px-2 py-1.5 text-xs text-white"
+                className="flex-1 rounded-[2px] border border-[#32473F] bg-[#131E1A] px-2 py-1.5 text-xs text-[#F2EAD9]"
               >
                 {others.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -330,7 +332,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                   type="button"
                   onClick={() => onProposePact(peerId)}
                   title="Gizli Pakt Teklif Et"
-                  className="flex cursor-pointer items-center gap-1 rounded border border-[#C9A227]/60 bg-[#0B192C] px-2.5 py-1 text-xs font-semibold text-[#C9A227] hover:bg-[#163254]"
+                  className="flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#C6973F]/60 bg-[#131E1A] px-2.5 py-1 text-xs font-semibold text-[#C6973F] hover:bg-[#253831]"
                 >
                   <Handshake className="h-3.5 w-3.5" />
                   Pakt
@@ -339,10 +341,13 @@ export const RightPanel: React.FC<RightPanelProps> = ({
             </div>
           </div>
 
-          <div className="h-52 space-y-2 overflow-y-auto rounded border border-slate-700/70 bg-[#0B192C]/70 p-2.5 text-xs">
+          <div className="ruled-paper h-52 space-y-2 overflow-y-auto rounded-[2px] border border-[#C8BA9E] p-2.5 text-xs text-[#1F1C18]">
             {conversation.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-center text-slate-500">
-                Henüz gizli mesaj yok. Buradan ittifak veya blöf çevirebilirsin.
+              <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-[#6B5F4D]">
+                <PassedNoteSketch className="h-10 w-10 text-[#8A795D]" />
+                <span className="font-hand text-lg">
+                  Masadan gizlice bir not uzat...
+                </span>
               </div>
             ) : (
               conversation.map((m) => {
@@ -350,8 +355,10 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 return (
                   <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                     <div
-                      className={`max-w-[85%] rounded px-2.5 py-1.5 ${
-                        mine ? 'bg-[#C9A227] text-[#0B192C]' : 'bg-[#163254] text-[#F6F1E7]'
+                      className={`max-w-[85%] rounded-[2px] border px-2.5 py-1 leading-snug ${
+                        mine
+                          ? 'border-[#8C651E] bg-[#FFF8E6] text-[#1F1C18]'
+                          : 'border-[#C8BA9E] bg-white text-[#1F1C18]'
                       }`}
                     >
                       {m.text}
@@ -376,13 +383,13 @@ export const RightPanel: React.FC<RightPanelProps> = ({
               maxLength={240}
               value={whisperText}
               onChange={(e) => setWhisperText(e.target.value)}
-              placeholder="Gizli mesaj yaz..."
-              className="flex-1 rounded border border-slate-600 bg-[#0B192C] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#C9A227]"
+              placeholder="Gizli kulis notu yaz..."
+              className="flex-1 rounded-[2px] border border-[#32473F] bg-[#131E1A] px-2.5 py-1.5 text-xs text-[#F2EAD9] outline-none focus:border-[#C6973F]"
             />
             <button
               type="submit"
               disabled={!whisperText.trim()}
-              className="cursor-pointer rounded bg-[#C9A227] px-3 py-1.5 text-[#0B192C] disabled:opacity-40"
+              className="cursor-pointer rounded-[2px] bg-[#C6973F] px-3 py-1.5 text-[#1F1C18] disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
             </button>

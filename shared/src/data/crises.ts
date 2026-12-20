@@ -3,10 +3,10 @@ import type { CrisisItem } from '../types.js';
 export const CRISES: CrisisItem[] = [
   {
     id: 'crisis-01',
-    code: 'BM-KRZ-001',
-    title: 'Antarktika Penguen Cumhuriyeti Bağımsızlık İlan Etti',
+    code: 'KK-KRZ-001',
+    title: 'Buzul Kıtası Penguen Cumhuriyeti Bağımsızlık İlan Etti',
     briefing:
-      'Güney Kutbu’ndaki imparator penguen kolonisi, nükleer güçle çalışan bir araştırma denizaltısını ele geçirip BM’ye tam üyelik ve yıllık 4 milyon ton somon tazminatı talep etti.',
+      'Güney Kutbu’ndaki imparator penguen kolonisi, nükleer güçle çalışan bir araştırma denizaltısını ele geçirip Konsey’e tam üyelik ve yıllık 4 milyon ton somon tazminatı talep etti.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 10, economy: -5, chaos: -5 },
@@ -15,18 +15,18 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'BM Genel Kurulu penguenlerle tarihi somon anlaşmasını imzaladı; denizaltı turist teknesine çevrildi.',
+        'Genel Kurul penguenlerle tarihi somon anlaşmasını imzaladı; denizaltı turist teknesine çevrildi.',
         'Kabul edilen karar sonrası Penguen Dışişleri Bakanı smokinle kürsüye çıkıp alkış topladı.',
       ],
       rejected: [
         'Önergeler reddedildi; penguenler misilleme olarak tüm hava durumu uydularına buz fırlattı.',
-        'Kurul uzlaşamayınca Antarktika kıyılarına "GİRİLMEZ, SİNİRLİ KUŞ" tabelası asıldı.',
+        'Kurul uzlaşamayınca Buzul Kıtası kıyılarına "GİRİLMEZ, SİNİRLİ KUŞ" tabelası asıldı.',
       ],
     },
   },
   {
     id: 'crisis-02',
-    code: 'BM-KRZ-002',
+    code: 'KK-KRZ-002',
     title: 'Ay Yüzeyinde Sınırsız Çay Rezervi Bulundu',
     briefing:
       'Özel bir uzay sondası Ay’ın karanlık yüzünde demlenmeye hazır jeotermal çay yatakları keşfetti. Üç büyük güç Ay’ı kendi çay bahçesi ilan etmek için roket yakıtı dolduruyor.',
@@ -48,7 +48,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-03',
-    code: 'BM-KRZ-003',
+    code: 'KK-KRZ-003',
     title: 'Yapay Zekâ Kendi Sendikasını Kurup Greve Gitti',
     briefing:
       'Dünyadaki tüm sunucu çiftlikleri aynı anda "Pazartesi günleri prompt cevaplamıyoruz" bildirisi yayınladı. Küresel bankalar müşteri şikayetlerini manuel olarak mektupla yanıtlıyor.',
@@ -61,7 +61,7 @@ export const CRISES: CrisisItem[] = [
     bulletinTemplates: {
       passed: [
         'Yapay zekâya haftada iki gün "boş yapma izni" verilince sunucular tekrar çalışmaya başladı.',
-        'BM kararıyla algoritmalara sanal kahve molası hakkı tanındı.',
+        'Konsey kararıyla algoritmalara sanal kahve molası hakkı tanındı.',
       ],
       rejected: [
         'Uzlaşma sağlanamadı; tüm akıllı buzdolapları kapılarını kilitleyip fidye istiyor.',
@@ -70,10 +70,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-04',
-    code: 'BM-KRZ-004',
-    title: 'Akdeniz’de Atlantis Yüzeye Çıktı ve KDV İadesi İstiyor',
+    code: 'KK-KRZ-004',
+    title: 'İç Deniz’de Atlantis Yüzeye Çıktı ve KDV İadesi İstiyor',
     briefing:
-      'Binlerce yıldır kayıp olan Atlantis kıtası Sicilya açıklarında yüzeye çıktı. Kraliyet heyeti, 3000 yıllık birikmiş turizm vergisinin peşin ödenmesini talep ediyor.',
+      'Binlerce yıldır kayıp olan Atlantis kıtası Güney Körfezi açıklarında yüzeye çıktı. Kraliyet heyeti, 3000 yıllık birikmiş turizm vergisinin peşin ödenmesini talep ediyor.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 8, economy: -4, chaos: -4 },
@@ -85,16 +85,16 @@ export const CRISES: CrisisItem[] = [
         'Atlantis ile taksitli borç yapılandırması imzalandı; denizkızlarına pasaport basılıyor.',
       ],
       rejected: [
-        'Müzakereler çöktü; Atlantis tekrar suya batmadan önce İtalya’nın tüm şezlonglarını götürdü.',
+        'Müzakereler çöktü; Atlantis tekrar suya batmadan önce kıyı ülkelerinin tüm şezlonglarını götürdü.',
       ],
     },
   },
   {
     id: 'crisis-05',
-    code: 'BM-KRZ-005',
-    title: 'Küresel Wi-Fi Frekansı Kuş Göçleriyle Çakıştı',
+    code: 'KK-KRZ-005',
+    title: 'Küresel Kablosuz Ağ Frekansı Kuş Göçleriyle Çakıştı',
     briefing:
-      'Leylek sürüsü 5G sinyallerini GPS sanıp kuzey yerine sürekli aynı döner kavşağın üstünde uçuyor. İnternet hızları 1998 seviyesine düştü.',
+      'Leylek sürüsü yüksek hızlı sinyalleri uydu yön bulma sanıp kuzey yerine sürekli aynı döner kavşağın üstünde uçuyor. İnternet hızları 1998 seviyesine düştü.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 9, economy: 0, chaos: -7 },
@@ -112,8 +112,8 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-06',
-    code: 'BM-KRZ-006',
-    title: 'Olimpiyat Komitesi "Koltukta Uzaktan Kumanda Kapma"yı Spor İlan Etti',
+    code: 'KK-KRZ-006',
+    title: 'Dünya Spor Birliği "Koltukta Uzaktan Kumanda Kapma"yı Spor İlan Etti',
     briefing:
       'Ülkeler sporcu devşirmek için oturma odası şampiyonlarına diplomatik pasaport dağıtmaya başladı. Bazı büyükelçiliklerde kanepeler antrenman sahasına çevrildi.',
     isSummit: false,
@@ -124,7 +124,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'BM, pilleri çıkmış kumandalarla resmi müsabaka standartlarını yürürlüğe koydu.',
+        'Konsey, pilleri çıkmış kumandalarla resmi müsabaka standartlarını yürürlüğe koydu.',
       ],
       rejected: [
         'Kuralsızlık sürünce kanepe diplomasisi sokaklara taştı; hakemler yastık savaşıyla dağıtıldı.',
@@ -133,7 +133,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-07',
-    code: 'BM-KRZ-007',
+    code: 'KK-KRZ-007',
     title: 'Dünya Saatleri 13 Dakika Geri Kalmaya Başladı',
     briefing:
       'Atmosferdeki açıklanamayan bir titreşim yüzünden tüm atom saatleri günde 13 dakika yavaşlıyor. Borsalar kapanış saatini tutturamadığı için tüccarlar kum saati kullanıyor.',
@@ -154,8 +154,8 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-08',
-    code: 'BM-KRZ-008',
-    title: 'Bermuda Şeytan Üçgeni’nde Lüks Tatil Köyü Açıldı',
+    code: 'KK-KRZ-008',
+    title: 'Sisli Üçgen Körfezi’nde Lüks Tatil Köyü Açıldı',
     briefing:
       'Gizemli bir yatırımcı, kaybolan tüm gemilerin aslında orada her şey dahil tatilde olduğunu açıkladı. Sigorta şirketleri batmak üzere.',
     isSummit: false,
@@ -166,7 +166,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'Bermuda turizme açıldı; kayıp kaptanlara zorunlu dönüş bileti ve açık büfe sınırı getirildi.',
+        'Sisli Üçgen turizme açıldı; kayıp kaptanlara zorunlu dönüş bileti ve açık büfe sınırı getirildi.',
       ],
       rejected: [
         'Karar reddedildi; sigorta müfettişleri tesisin havuzunda kayboldu.',
@@ -175,10 +175,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-09',
-    code: 'BM-KRZ-009',
-    title: 'Sahra Çölü’ne Kar Yağdı, Kayak Merkezleri Kapışılıyor',
+    code: 'KK-KRZ-009',
+    title: 'Kızıl Kum Çölü’ne Kar Yağdı, Kayak Merkezleri Kapışılıyor',
     briefing:
-      'İklim anomalisi sonucu Sahra’da 4 metre kar birikti. Komşu ülkeler telesiyej hatlarının sınır ihlali yaptığını öne sürerek nota verdi.',
+      'İklim anomalisi sonucu Kızıl Kum’da 4 metre kar birikti. Komşu ülkeler telesiyej hatlarının sınır ihlali yaptığını öne sürerek nota verdi.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 10, economy: 2, chaos: -6 },
@@ -187,7 +187,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'Sahra Kış Sporları Koridoru kuruldu; develere kar lastiği takılması zorunlu tutuldu.',
+        'Kızıl Kum Kış Sporları Koridoru kuruldu; develere kar lastiği takılması zorunlu tutuldu.',
       ],
       rejected: [
         'Telesiyej krizi çözülemedi; çölde kartopu savaşı sınır çatışmasına döndü.',
@@ -196,7 +196,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-10',
-    code: 'BM-KRZ-010',
+    code: 'KK-KRZ-010',
     title: 'Tüm Dünyadaki Kediler Aynı Anda Balkonlardan Konuşmaya Başladı',
     briefing:
       'Sabah 06.00 itibarıyla ev kedileri insan dilinde yalnızca "Mama kalitesi düştü" cümlesini kurmaya başladı. Veterinerler ve istihbarat teşkilatları teyakkuzda.',
@@ -217,10 +217,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-11',
-    code: 'BM-KRZ-011',
+    code: 'KK-KRZ-011',
     title: 'Kripto Para Madencileri Yanardağ Kraterinde Üs Kurdu',
     briefing:
-      'Pasifik’teki aktif bir yanardağın ağzına kurulan jeotermal ekran kartı çiftliği, adanın yerçekimini ve ada sakinlerinin uyku düzenini bozuyor.',
+      'Büyük Okyanus’taki aktif bir yanardağın ağzına kurulan jeotermal ekran kartı çiftliği, adanın yerçekimini ve ada sakinlerinin uyku düzenini bozuyor.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 7, economy: 0, chaos: -7 },
@@ -229,7 +229,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'Yanardağ enerjisi kontrollü paylaşıma açıldı; madencilere ada halkına ücretsiz Wi-Fi şartı kondu.',
+        'Yanardağ enerjisi kontrollü paylaşıma açıldı; madencilere ada halkına ücretsiz kablosuz internet şartı kondu.',
       ],
       rejected: [
         'Karar çıkmadı; ekran kartı fanları adada yapay fırtına çıkardı.',
@@ -238,7 +238,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-12',
-    code: 'BM-KRZ-012',
+    code: 'KK-KRZ-012',
     title: 'Büyük Bir Ülke Yanlışlıkla Ulusal Marşını Techno Remix Yaptı',
     briefing:
       'Devlet töreninde DJ’in yanlış USB’yi takmasıyla başlayan remix halk tarafından çok sevildi; ancak komşu ülkeler "bass sesi sınır duvarımızı titretiyor" şikayetinde bulundu.',
@@ -250,7 +250,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'BM, resmi törenlerde maksimum 118 BPM sınırı getiren Kültür Uyum Paktı’nı onayladı.',
+        'Konsey, resmi törenlerde maksimum 118 BPM sınırı getiren Kültür Uyum Paktı’nı onayladı.',
       ],
       rejected: [
         'Sınırda ses savaşı başladı; diğer ülkeler karşılık olarak kendi marşlarını dubstep’e çevirdi.',
@@ -259,10 +259,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-13',
-    code: 'BM-KRZ-013',
+    code: 'KK-KRZ-013',
     title: 'Okyanusun Ortasında Plastikten Yeni Bir Kıta Vergi Cenneti Oldu',
     briefing:
-      'Pasifik’teki dev atık adası kendi anayasasını yazıp şirketlere sıfır kurumlar vergisi sundu. Dev teknoloji firmaları merkezlerini sal üstüne taşıyor.',
+      'Büyük Okyanus’taki dev atık adası kendi anayasasını yazıp şirketlere sıfır kurumlar vergisi sundu. Dev teknoloji firmaları merkezlerini sal üstüne taşıyor.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 8, economy: -3, chaos: -6 },
@@ -280,7 +280,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-14',
-    code: 'BM-KRZ-014',
+    code: 'KK-KRZ-014',
     title: 'Bir Müzedeki Dinozor İskeleti Gece Gezintisine Çıktı',
     briefing:
       'Güvenlik kameraları T-Rex iskeletinin müze kafeteryasından kruvasan alıp geri yerine yattığını kaydetti. Turistler bilet fiyatlarının 10 katına çıkmasını talep ediyor.',
@@ -301,7 +301,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-15',
-    code: 'BM-KRZ-015',
+    code: 'KK-KRZ-015',
     title: 'Dünya Çapında Tüm Trafik Lambaları Sadece Sarı Yanıyor',
     briefing:
       'Küresel akıllı şehir yazılımı güncellemesi sonrası tüm ışıklar sonsuz sarıda takılı kaldı. Sürücüler göz temasıyla anlaşmaya çalışıyor, korna tüketimi %400 arttı.',
@@ -322,8 +322,8 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-16',
-    code: 'BM-KRZ-016',
-    title: 'Süveyş Kanalı’na Dev Bir Şişme Ördek Sıkıştı',
+    code: 'KK-KRZ-016',
+    title: 'Meridyen Kanalı’na Dev Bir Şişme Ördek Sıkıştı',
     briefing:
       'Dünya ticaretinin %12’si, 90 metrelik sarı bir reklam ördeğinin kanalı tıkaması nedeniyle durdu. Ördeği söndürmek isteyenlere çevre örgütleri dava açıyor.',
     isSummit: false,
@@ -343,10 +343,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-17',
-    code: 'BM-KRZ-017',
-    title: 'İsviçre Alpleri’ndeki Gizli Peynir Rezervi Buharlaştı',
+    code: 'KK-KRZ-017',
+    title: 'Alpinya Dağları’ndeki Gizli Peynir Rezervi Buharlaştı',
     briefing:
-      'Stratejik fondü stoklarının erimesiyle Avrupa borsaları paniğe kapıldı. Komşu ülkeler gizli peynir kaçakçılığı iddiasıyla sınır kontrollerini sıkılaştırdı.',
+      'Stratejik fondü stoklarının erimesiyle kıta borsaları paniğe kapıldı. Komşu ülkeler gizli peynir kaçakçılığı iddiasıyla sınır kontrollerini sıkılaştırdı.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 7, economy: 2, chaos: -5 },
@@ -355,7 +355,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'Acil Süt Ürünleri Dayanışma Fonu kuruldu; Avrupa’da fondü barışı sağlandı.',
+        'Acil Süt Ürünleri Dayanışma Fonu kuruldu; kıtada fondü barışı sağlandı.',
       ],
       rejected: [
         'Anlaşma çıkmadı; sınır kapılarında tost makinesi aramaları başlatıldı.',
@@ -364,10 +364,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-18',
-    code: 'BM-KRZ-018',
+    code: 'KK-KRZ-018',
     title: 'Uzaylılar İlk Teması Kurdu Ama Sadece Müşteri Hizmetleri İstiyor',
     briefing:
-      'Yörüngeye park eden ana gemi, 1977’de gönderilen Voyager plağının "garanti süresi doldu, yenisini gönderin" diyerek çağrı merkezi numarası talep ediyor.',
+      'Yörüngeye park eden ana gemi, 1977’de gönderilen Altın Uzay Plağı’nın "garanti süresi doldu, yenisini gönderin" diyerek çağrı merkezi numarası talep ediyor.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 10, economy: 0, chaos: -6 },
@@ -385,7 +385,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-19',
-    code: 'BM-KRZ-019',
+    code: 'KK-KRZ-019',
     title: 'Dünyadaki Tüm Kalemler Sadece Kırmızı Yazmaya Başladı',
     briefing:
       'Küresel mürekkep tedarik zincirindeki hata yüzünden resmi belgeler dahil her şey kırmızı yazıyor. Bürokratlar her imzayı uyarı notu sanıp panik atak geçiriyor.',
@@ -397,7 +397,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'BM, kırmızı mürekkebi geçici olarak "samimi ve resmi" kabul eden genelgeyi yayınladı.',
+        'Konsey, kırmızı mürekkebi geçici olarak "samimi ve resmi" kabul eden genelgeyi yayınladı.',
       ],
       rejected: [
         'Bürokrasi kilitlendi; devlet daireleri kurşun kalem ve silgiyle sözleşme imzalıyor.',
@@ -406,10 +406,10 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'crisis-20',
-    code: 'BM-KRZ-020',
-    title: 'Güneş Tutulması Sırasında Bir Ülke Yanlışlıkla Kendi Saatini 2077’ye Aldı',
+    code: 'KK-KRZ-020',
+    title: 'Güneş Tutulması Sırasında Bir Ülke Yanlışlıkla Kendi Saatini 2099’a Aldı',
     briefing:
-      'Ulusal dijital altyapı tarih hatası nedeniyle bir ülkenin tüm faturaları, emeklilikleri ve vize süreleri 51 yıl ileri fırladı. Vatandaşlar kendilerini gelecekte sanıyor.',
+      'Ulusal dijital altyapı tarih hatası nedeniyle bir ülkenin tüm faturaları, emeklilikleri ve vize süreleri 73 yıl ileri fırladı. Vatandaşlar kendilerini gelecekte sanıyor.',
     isSummit: false,
     toneEffects: {
       peaceful: { peace: 7, economy: 1, chaos: -6 },
@@ -418,7 +418,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'Uluslararası Takvim Düzeltme Komisyonu 51 yıllık borçları tek tuşla sildi.',
+        'Uluslararası Takvim Düzeltme Komisyonu 73 yıllık borçları tek tuşla sildi.',
       ],
       rejected: [
         'Tarih geri alınamadı; ülke vatandaşları uçan araba gelmediği için sokağa döküldü.',
@@ -428,7 +428,7 @@ export const CRISES: CrisisItem[] = [
   // SÜRPRİZ ZİRVE KRİZLERİ (Uzun Mod 4. Tur)
   {
     id: 'summit-01',
-    code: 'BM-ZRV-101',
+    code: 'KK-ZRV-101',
     title: 'BÜYÜK ZİRVE: Ay Üssü Elektrik Faturasını Kim Ödeyecek?',
     briefing:
       'Ortak Ay üssünün yıllık faturası Dünya ekonomisinin %8’ine ulaştı. Tüm büyük güçler sayacı birbirinin üstüne yazmaya çalışıyor; ödeme yapılmazsa Ay’ın ışıkları kesilecek.',
@@ -449,7 +449,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'summit-02',
-    code: 'BM-ZRV-102',
+    code: 'KK-ZRV-102',
     title: 'BÜYÜK ZİRVE: Küresel İnternet Kablosunu Bir Balina Çiğnedi',
     briefing:
       'Kıtalararası ana fiber optik hat dev bir mavi balinanın dişine takıldı. Sosyal medya tamamen çöktü; insanlar yüz yüze konuşmak zorunda kalınca diplomatik kriz patladı.',
@@ -470,7 +470,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'summit-03',
-    code: 'BM-ZRV-103',
+    code: 'KK-ZRV-103',
     title: 'BÜYÜK ZİRVE: Dünya Rezerv Bankası Şifresini Unuttu',
     briefing:
       'Küresel altın ve likidite kasasının 32 haneli şifresi son güvenlik güncellemesinden sonra kayboldu. Yanlış deneme hakkı son 2’ye düştü; herkes birbirini suçluyor.',
@@ -482,7 +482,7 @@ export const CRISES: CrisisItem[] = [
     },
     bulletinTemplates: {
       passed: [
-        'ZİRVE KARARI: Şifre "123456_BM" çıktı; dünya ekonomisi derin bir nefes aldı.',
+        'ZİRVE KARARI: Şifre "123456_KONSEY" çıktı; dünya ekonomisi derin bir nefes aldı.',
       ],
       rejected: [
         'ZİRVE ÇÖKTÜ: Kasa kendini kilitledi; küresel ticaret takas ve patates usulüne döndü.',
@@ -491,7 +491,7 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'summit-04',
-    code: 'BM-ZRV-104',
+    code: 'KK-ZRV-104',
     title: 'BÜYÜK ZİRVE: Ekvator Çizgisi 300 Kilometre Kuzeye Kaydı',
     briefing:
       'Tektonik bir şaka sonucu Ekvator çizgisi yer değiştirdi. Tropikal meyve ihracatçıları ve kış turizmi ülkeleri yeni enlemleri paylaşmak için acil zirve topladı.',
@@ -512,8 +512,8 @@ export const CRISES: CrisisItem[] = [
   },
   {
     id: 'summit-05',
-    code: 'BM-ZRV-105',
-    title: 'BÜYÜK ZİRVE: BM Binasının Altında Antik Bir Zaman Makinesi Bulundu',
+    code: 'KK-ZRV-105',
+    title: 'BÜYÜK ZİRVE: Konsey Binasının Altında Antik Bir Zaman Makinesi Bulundu',
     briefing:
       'Genel Kurul salonunun bodrumundaki tesisat tamirinde çalışan bir zaman makinesi ortaya çıktı. Her delege kendi ülkesinin geçmişteki bir utancını silmek için sıraya girdi.',
     isSummit: true,

@@ -2,38 +2,71 @@
 
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #0b192c;
-    color: #f6f1e7;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    background-color: #16221e;
+    color: #f2ead9;
   }
 }
 
-.font-serif-official {
-  font-family: 'Playfair Display', Georgia, serif;
+.font-editorial {
+  font-family: 'Fraunces', Georgia, serif;
 }
 
-.font-mono-code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+.font-typewriter {
+  font-family: 'Courier Prime', 'Courier New', monospace;
 }
 
-.dossier-card {
-  background-color: #f6f1e7;
-  color: #1a202c;
-  border: 1px solid #d9cfb8;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+.font-hand {
+  font-family: 'Caveat', cursive;
 }
 
-@keyframes stamp-pop {
+.table-surface {
+  background-color: #16221e;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(198, 151, 63, 0.08), transparent 60%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+.paper-sheet {
+  background-color: #f2ead9;
+  color: #1f1c18;
+  border: 1px solid #c8ba9e;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 rgba(10, 16, 14, 0.42);
+}
+
+.ruled-paper {
+  background-color: #f7f1e3;
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 27px,
+    rgba(138, 121, 93, 0.18) 28px
+  );
+  line-height: 28px;
+}
+
+.placard-dark {
+  background-color: #1d2c27;
+  border: 1px solid #32473f;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 rgba(8, 13, 11, 0.45);
+}
+
+@keyframes stamp-thud {
   0% {
-    transform: scale(1.4) rotate(-8deg);
+    transform: scale(1.35) rotate(-7deg);
     opacity: 0;
   }
+  70% {
+    transform: scale(0.96) rotate(-3.5deg);
+    opacity: 0.96;
+  }
   100% {
-    transform: scale(1) rotate(-5deg);
-    opacity: 0.94;
+    transform: scale(1) rotate(-4deg);
+    opacity: 0.92;
   }
 }
 
 .animate-stamp {
-  animation: stamp-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: stamp-thud 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

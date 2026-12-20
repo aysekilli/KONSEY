@@ -25,10 +25,10 @@ describe('KONSEY gameEngine', () => {
     const p2 = joinRoom(room, 'Buse').player!;
     const p3 = joinRoom(room, 'Can').player!;
 
-    expect(selectCountry(room, hostPlayer.id, 'turkey', 'Yeni Osmanlı').ok).toBe(true);
-    expect(selectCountry(room, p2.id, 'turkey').ok).toBe(false); // aynı ülke alınamaz
-    expect(selectCountry(room, p2.id, 'switzerland').ok).toBe(true);
-    expect(selectCountry(room, p3.id, 'usa').ok).toBe(true);
+    expect(selectCountry(room, hostPlayer.id, 'meridya', 'Yeni Meridya').ok).toBe(true);
+    expect(selectCountry(room, p2.id, 'meridya').ok).toBe(false); // aynı ülke alınamaz
+    expect(selectCountry(room, p2.id, 'alpinya').ok).toBe(true);
+    expect(selectCountry(room, p3.id, 'valoria').ok).toBe(true);
 
     // Kısa mod
     expect(startGame(room, hostPlayer.id).ok).toBe(true);
@@ -55,9 +55,9 @@ describe('KONSEY gameEngine', () => {
     const p2 = joinRoom(room, 'Veli').player!;
     const p3 = joinRoom(room, 'Ayşe').player!;
 
-    selectCountry(room, hostPlayer.id, 'brazil');
-    selectCountry(room, p2.id, 'japan');
-    selectCountry(room, p3.id, 'switzerland');
+    selectCountry(room, hostPlayer.id, 'solaris');
+    selectCountry(room, p2.id, 'zenova');
+    selectCountry(room, p3.id, 'alpinya');
     startGame(room, hostPlayer.id);
     p2.agendas = [];
     p3.agendas = [];
@@ -72,7 +72,7 @@ describe('KONSEY gameEngine', () => {
     // PROPOSAL -> CAUCUS (<=4 önerge olduğu için shortlist atlanır)
     advancePhase(room);
     expect(room.phase).toBe('CAUCUS');
-    // Brezilya pasifi: kendi önergesi gündeme girdiği için +15
+    // Solaris pasifi: kendi önergesi gündeme girdiği için +15
     expect(hostPlayer.score).toBe(15);
 
     // CAUCUS -> VOTING
@@ -95,9 +95,9 @@ describe('KONSEY gameEngine', () => {
     expect(prop1.passed).toBe(true);
     expect(prop2.passed).toBe(false);
     expect(room.bulletins).toHaveLength(1);
-    // İsviçre 2 kez ABSTAIN bastı -> +30
+    // Alpinya 2 kez ABSTAIN bastı -> +30
     expect(p3.score).toBe(30);
-    // Japonya başkasının önergesine YES dedi ve geçti -> +15
+    // Zenova başkasının önergesine YES dedi ve geçti -> +15
     expect(p2.score).toBe(15);
 
     // Ödül oylaması -> Tur 2
@@ -148,14 +148,14 @@ describe('KONSEY gameEngine', () => {
     expect(emptyRoom.proposals[0].isFallback).toBe(true);
   });
 
-  it('4. Tüm 4 MUN kartı kurallara uygun çalışır', () => {
-    const { room, hostPlayer } = createRoom('CARDS', 'Rus');
+  it('4. Tüm 4 Konsey kartı kurallara uygun çalışır', () => {
+    const { room, hostPlayer } = createRoom('CARDS', 'Nordvar');
     const p2 = joinRoom(room, 'Ajan').player!;
     const p3 = joinRoom(room, 'Hedef').player!;
     setGameMode(room, hostPlayer.id, 'long');
-    selectCountry(room, hostPlayer.id, 'russia');
-    selectCountry(room, p2.id, 'turkey');
-    selectCountry(room, p3.id, 'usa');
+    selectCountry(room, hostPlayer.id, 'nordvar');
+    selectCountry(room, p2.id, 'meridya');
+    selectCountry(room, p3.id, 'valoria');
     startGame(room, hostPlayer.id);
 
     advancePhase(room); // PROPOSAL
@@ -185,72 +185,72 @@ describe('KONSEY gameEngine', () => {
     const p3Veto = p3.cards.find((c) => c.type === 'VETO')!;
     expect(playCard(room, p3.id, p3Veto.id, { proposalId: prop.id }).ok).toBe(false);
 
-    // Rusya VETO oynar ve puan kaybetmez
-    const rusVeto = hostPlayer.cards.find((c) => c.type === 'VETO')!;
-    expect(playCard(room, hostPlayer.id, rusVeto.id, { proposalId: prop.id }).ok).toBe(true);
+    // Nordvar VETO oynar ve puan kaybetmez
+    const nordvarVeto = hostPlayer.cards.find((c) => c.type === 'VETO')!;
+    expect(playCard(room, hostPlayer.id, nordvarVeto.id, { proposalId: prop.id }).ok).toBe(true);
     expect(prop.vetoedBy?.playerId).toBe(hostPlayer.id);
     expect(hostPlayer.score).toBe(0);
   });
 
-  it('5. Ülke aktif ve pasif güçleri (ABD 2x, Fransa grev, İngiltere Brexit, Kuzey Kore, Vatikan) çalışır', () => {
-    const { room, hostPlayer } = createRoom('POWER', 'ABD');
-    const pFr = joinRoom(room, 'Fransa').player!;
-    const pUk = joinRoom(room, 'İngiltere').player!;
-    const pNk = joinRoom(room, 'KuzeyKore').player!;
-    const pVat = joinRoom(room, 'Vatikan').player!;
+  it('5. Ülke aktif ve pasif güçleri (Valorya 2x, Montclair grev, Veldon çıkış, Kragona, Aurelia) çalışır', () => {
+    const { room, hostPlayer } = createRoom('POWER', 'Valorya');
+    const pMontclair = joinRoom(room, 'Montclair').player!;
+    const pVeldon = joinRoom(room, 'Veldon').player!;
+    const pKragona = joinRoom(room, 'Kragona').player!;
+    const pAurelia = joinRoom(room, 'Aurelia').player!;
 
     setGameMode(room, hostPlayer.id, 'long');
-    selectCountry(room, hostPlayer.id, 'usa');
-    selectCountry(room, pFr.id, 'france');
-    selectCountry(room, pUk.id, 'uk');
-    selectCountry(room, pNk.id, 'north_korea');
-    selectCountry(room, pVat.id, 'vatican');
+    selectCountry(room, hostPlayer.id, 'valoria');
+    selectCountry(room, pMontclair.id, 'montclair');
+    selectCountry(room, pVeldon.id, 'veldon');
+    selectCountry(room, pKragona.id, 'kragonia');
+    selectCountry(room, pAurelia.id, 'aurelia');
 
     startGame(room, hostPlayer.id);
-    pVat.agendas = [];
+    pAurelia.agendas = [];
     advancePhase(room); // PROPOSAL
     submitProposal(room, hostPlayer.id, 'Barış anlaşması', 'peaceful');
-    submitProposal(room, pFr.id, 'Savaş vergisi', 'chaotic');
+    submitProposal(room, pMontclair.id, 'Savaş vergisi', 'chaotic');
     advancePhase(room); // CAUCUS
     advancePhase(room); // VOTING
 
     const prop1 = room.proposals[0];
     const prop2 = room.proposals[1];
 
-    // ABD 2x açar
+    // Valorya 2x açar
     expect(useCountryActivePower(room, hostPlayer.id).ok).toBe(true);
-    // Fransa ABD'yi greve sokar -> ABD'nin oyları ABSTAIN olur!
-    expect(useCountryActivePower(room, pFr.id, hostPlayer.id).ok).toBe(true);
-    // İngiltere Brexit yapar (+20 puan, muaf)
-    expect(useCountryActivePower(room, pUk.id).ok).toBe(true);
-    expect(pUk.score).toBe(20);
+    // Montclair Valorya'yı greve sokar -> Valorya'nın oyları ABSTAIN olur!
+    expect(useCountryActivePower(room, pMontclair.id, hostPlayer.id).ok).toBe(true);
+    // Veldon Acil Çıkış Protokolü yapar (+20 puan, muaf)
+    expect(useCountryActivePower(room, pVeldon.id).ok).toBe(true);
+    expect(pVeldon.score).toBe(20);
 
     submitVote(room, hostPlayer.id, prop1.id, 'YES'); // forced ABSTAIN!
-    submitVote(room, pFr.id, prop1.id, 'NO');
-    submitVote(room, pNk.id, prop1.id, 'NO');
-    submitVote(room, pVat.id, prop1.id, 'NO');
+    submitVote(room, pMontclair.id, prop1.id, 'NO');
+    submitVote(room, pKragona.id, prop1.id, 'NO');
+    submitVote(room, pAurelia.id, prop1.id, 'NO');
 
-    submitVote(room, pFr.id, prop2.id, 'NO');
-    submitVote(room, pNk.id, prop2.id, 'NO');
+    submitVote(room, pMontclair.id, prop2.id, 'NO');
+    submitVote(room, pKragona.id, prop2.id, 'NO');
 
     advancePhase(room); // BULLETIN_AWARD
     expect(prop1.passed).toBe(false);
-    // Kuzey Kore ret olduğu için +15 ve Kaos +10
-    expect(pNk.score).toBe(15);
+    // Kragona ret olduğu için +15 ve Kaos +10
+    expect(pKragona.score).toBe(15);
     expect(room.worldMeters!.chaos).toBe(60);
 
-    // Vatikan 1 ödül oyu alınca +20 (ödül) +10 (pasif) = +30 alır
-    submitAwardVote(room, hostPlayer.id, pVat.id);
+    // Aurelia 1 ödül oyu alınca +20 (ödül) +10 (pasif) = +30 alır
+    submitAwardVote(room, hostPlayer.id, pAurelia.id);
     advancePhase(room);
-    expect(pVat.score).toBe(30);
+    expect(pAurelia.score).toBe(30);
   });
 
   it('6. Uzun Mod gizli pakt uyumu/ihaneti ve otomatik ajanda değerlendirmesi çalışır', () => {
-    const { room, hostPlayer } = createRoom('PACTS', 'TR');
+    const { room, hostPlayer } = createRoom('PACTS', 'Meridya');
     const p2 = joinRoom(room, 'Partner').player!;
     const p3 = joinRoom(room, 'Rakip').player!;
     setGameMode(room, hostPlayer.id, 'long');
-    selectCountry(room, hostPlayer.id, 'turkey');
+    selectCountry(room, hostPlayer.id, 'meridya');
     startGame(room, hostPlayer.id);
 
     // Ajandaları deterministik test için ayarla
@@ -287,7 +287,7 @@ describe('KONSEY gameEngine', () => {
     expect(proposePact(room, hostPlayer.id, p2.id).ok).toBe(true);
     const pactId = room.pacts[0].id;
     expect(respondPact(room, p2.id, pactId, true).ok).toBe(true);
-    // Türkiye ilk pakt bonusu +20
+    // Meridya ilk pakt bonusu +20
     expect(hostPlayer.score).toBe(20);
 
     advancePhase(room); // VOTING

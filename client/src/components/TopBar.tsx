@@ -9,7 +9,7 @@ const PHASE_LABELS: Record<Phase, string> = {
   SHORTLIST: 'Gündem Elemesi',
   CAUCUS: 'Kulis & Tartışma',
   VOTING: 'Genel Kurul Oylaması',
-  BULLETIN_AWARD: 'BM Bülteni & Ödül',
+  BULLETIN_AWARD: 'Konsey Bülteni & Ödül',
   GAME_OVER: 'Zirve Sonucu',
 };
 
@@ -44,19 +44,19 @@ export const TopBar: React.FC<TopBarProps> = ({
   const meters = publicState.worldMeters;
 
   return (
-    <header className="border-b border-[#C9A227]/30 bg-[#10243E] px-4 py-2.5">
+    <header className="border-b border-[#C6973F]/35 bg-[#121C19] px-4 py-2.5">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="font-serif-official text-xl font-extrabold tracking-wide text-[#C9A227]">
+          <span className="font-editorial text-xl font-extrabold tracking-wide text-[#C6973F]">
             KONSEY
           </span>
-          <span className="rounded bg-[#0B192C] px-2.5 py-0.5 font-mono-code text-xs text-slate-300 border border-slate-700">
-            ODA: {publicState.code}
+          <span className="font-typewriter rounded-[2px] border border-[#32473F] bg-[#1A2823] px-2.5 py-0.5 text-xs text-[#D8CBB3]">
+            ODA {publicState.code}
           </span>
-          <span className="rounded bg-[#163254] px-2.5 py-0.5 font-mono-code text-xs font-semibold text-[#F6F1E7]">
+          <span className="font-typewriter rounded-[2px] bg-[#24362F] px-2.5 py-0.5 text-xs font-bold text-[#F2EAD9]">
             TUR {publicState.round}/{publicState.maxRounds}
           </span>
-          <span className="text-sm font-semibold text-[#F6F1E7]">
+          <span className="font-editorial text-sm font-semibold text-[#F2EAD9]">
             {PHASE_LABELS[publicState.phase]}
           </span>
         </div>
@@ -64,45 +64,45 @@ export const TopBar: React.FC<TopBarProps> = ({
         {meters && (
           <div className="flex items-center gap-4 text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-emerald-300 font-medium">Barış</span>
-              <div className="h-2 w-16 overflow-hidden rounded-full bg-[#0B192C]">
+              <span className="font-medium text-emerald-300">Barış</span>
+              <div className="h-2 w-16 overflow-hidden rounded-[1px] bg-[#0E1513] border border-[#32473F]">
                 <div
-                  className="h-full bg-emerald-500 transition-all"
+                  className="h-full bg-[#2E8B57] transition-all"
                   style={{ width: `${meters.peace}%` }}
                 />
               </div>
-              <span className="font-mono-code text-slate-200">{meters.peace}</span>
+              <span className="font-typewriter text-[#F2EAD9]">{meters.peace}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-amber-300 font-medium">Ekonomi</span>
-              <div className="h-2 w-16 overflow-hidden rounded-full bg-[#0B192C]">
+              <span className="font-medium text-[#E5B85C]">Ekonomi</span>
+              <div className="h-2 w-16 overflow-hidden rounded-[1px] bg-[#0E1513] border border-[#32473F]">
                 <div
-                  className="h-full bg-amber-400 transition-all"
+                  className="h-full bg-[#C6973F] transition-all"
                   style={{ width: `${meters.economy}%` }}
                 />
               </div>
-              <span className="font-mono-code text-slate-200">{meters.economy}</span>
+              <span className="font-typewriter text-[#F2EAD9]">{meters.economy}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-red-300 font-medium">Kaos</span>
-              <div className="h-2 w-16 overflow-hidden rounded-full bg-[#0B192C]">
+              <span className="font-medium text-rose-300">Kaos</span>
+              <div className="h-2 w-16 overflow-hidden rounded-[1px] bg-[#0E1513] border border-[#32473F]">
                 <div
-                  className="h-full bg-red-500 transition-all"
+                  className="h-full bg-[#B03A3A] transition-all"
                   style={{ width: `${meters.chaos}%` }}
                 />
               </div>
-              <span className="font-mono-code text-slate-200">{meters.chaos}</span>
+              <span className="font-typewriter text-[#F2EAD9]">{meters.chaos}</span>
             </div>
           </div>
         )}
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {publicState.phaseEndsAt && (
             <div
-              className={`flex items-center gap-1.5 rounded px-3 py-1 font-mono-code text-sm font-bold ${
+              className={`font-typewriter flex items-center gap-1.5 rounded-[2px] px-3 py-1 text-sm font-bold ${
                 secondsLeft <= 10
-                  ? 'bg-red-900/70 text-red-200 border border-red-500/60'
-                  : 'bg-[#0B192C] text-[#C9A227] border border-[#C9A227]/40'
+                  ? 'border border-[#B03A3A] bg-[#3E1818] text-rose-200'
+                  : 'border border-[#C6973F]/45 bg-[#1A2823] text-[#C6973F]'
               }`}
             >
               <Clock className="h-3.5 w-3.5" />
@@ -116,7 +116,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <button
                   onClick={onBonusTime}
                   title="Süreye +30 sn ekle"
-                  className="flex cursor-pointer items-center gap-1 rounded border border-slate-600 bg-[#0B192C] px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-[#C9A227]"
+                  className="flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#32473F] bg-[#1A2823] px-2.5 py-1 text-xs font-medium text-[#F2EAD9] hover:border-[#C6973F]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   30s
@@ -124,7 +124,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               )}
               <button
                 onClick={onNextPhase}
-                className="flex cursor-pointer items-center gap-1 rounded bg-[#C9A227] px-3 py-1 text-xs font-bold text-[#0B192C] hover:bg-[#D8B43C]"
+                className="flex cursor-pointer items-center gap-1 rounded-[2px] bg-[#C6973F] px-3 py-1 text-xs font-bold text-[#1F1C18] hover:bg-[#D4A64E]"
               >
                 <FastForward className="h-3.5 w-3.5" />
                 Sonraki Faz

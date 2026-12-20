@@ -17,16 +17,16 @@ export type CardType = 'VETO' | 'AMENDMENT' | 'POINT_OF_ORDER' | 'LOBBY_INTEL';
 export type VoteChoice = 'YES' | 'NO' | 'ABSTAIN';
 
 export type CountryId =
-  | 'usa'
-  | 'switzerland'
-  | 'north_korea'
-  | 'turkey'
-  | 'vatican'
-  | 'japan'
-  | 'france'
-  | 'uk'
-  | 'brazil'
-  | 'russia';
+  | 'valoria'
+  | 'alpinya'
+  | 'kragonia'
+  | 'meridya'
+  | 'aurelia'
+  | 'zenova'
+  | 'montclair'
+  | 'veldon'
+  | 'solaris'
+  | 'nordvar';
 
 export interface WorldMeters {
   peace: number;

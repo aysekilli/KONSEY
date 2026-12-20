@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Globe, ShieldAlert, Users } from 'lucide-react';
+import { AssemblyEmblem, InkUnderline } from './Illustrations';
 import { Stamp } from './Stamp';
 
 interface HomeViewProps {
@@ -40,45 +40,41 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B192C] p-4">
-      <div className="w-full max-w-3xl">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex items-center gap-2 rounded-full border border-[#C9A227]/40 bg-[#10243E] px-4 py-1 text-xs font-medium tracking-widest text-[#C9A227] uppercase">
-            <Globe className="h-3.5 w-3.5" />
-            Birleşmiş Milletler Acil Genel Kurulu
-          </div>
-          <h1 className="font-serif-official text-5xl font-extrabold tracking-tight text-[#F6F1E7] sm:text-6xl">
+    <div className="table-surface flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-2xl">
+        <div className="mb-7 flex flex-col items-center text-center">
+          <AssemblyEmblem className="mb-2 h-16 w-16 text-[#C6973F]" />
+          <h1 className="font-editorial text-5xl font-extrabold tracking-tight text-[#F2EAD9] sm:text-6xl">
             KONSEY
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-[#CBD5E1]">
-            Discord sesli sohbeti eşliğinde oynanan diplomatik blöf, gizli ajanda ve absürt kriz
-            partisi.
+          <InkUnderline className="mt-1 h-2.5 w-36 text-[#C6973F]" />
+          <p className="font-hand mt-2 text-2xl text-[#D8CBB3]">
+            Sesli sohbette buluş, masaya otur, masayı karıştır.
           </p>
         </div>
 
-        <div className="dossier-card relative overflow-hidden rounded-lg p-6 sm:p-8">
-          <div className="mb-6 flex items-center justify-between border-b border-[#D9CFB8] pb-4">
+        <div className="paper-sheet relative p-6 sm:p-8">
+          <div className="mb-6 flex items-start justify-between gap-4 border-b border-[#C8BA9E] pb-4">
             <div>
-              <span className="font-mono-code text-xs uppercase tracking-wider text-slate-500">
-                BELGE NO: BM-GEN-2026
+              <span className="font-typewriter text-xs text-[#6B5F4D]">
+                DOSYA NO. KK-GEN-26 / GENEL SEKRETERLİK
               </span>
-              <h2 className="font-serif-official text-2xl font-bold text-[#1A202C]">
-                Delege Akreditasyon Formu
+              <h2 className="font-editorial mt-0.5 text-2xl font-bold text-[#1F1C18]">
+                Delege Akreditasyon Belgesi
               </h2>
             </div>
             <Stamp label="ÇOK GİZLİ" variant="red" />
           </div>
 
           {error && (
-            <div className="mb-5 flex items-center gap-2 rounded border border-red-400 bg-red-50 px-3 py-2 text-sm text-red-800">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span>{error}</span>
+            <div className="mb-5 border-l-4 border-[#9E2A2B] bg-[#F9E7E7] px-3.5 py-2.5 text-sm font-medium text-[#7A1E1F]">
+              {error}
             </div>
           )}
 
           <div className="mb-6">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Delege Adın (Discord Nickin)
+            <label className="font-typewriter mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4A4236]">
+              Delege Adınız
             </label>
             <input
               type="text"
@@ -86,27 +82,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Örn: Büyükelçi Ahmet"
-              className="w-full rounded border border-[#C7BCA3] bg-white px-3.5 py-2.5 text-sm text-[#1A202C] outline-none focus:border-[#0B192C] focus:ring-2 focus:ring-[#C9A227]/40"
+              className="w-full rounded-[2px] border border-[#B5A587] bg-[#FAF6EC] px-3.5 py-2.5 text-sm text-[#1F1C18] outline-none focus:border-[#1F1C18]"
             />
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
             <form
               onSubmit={handleCreate}
-              className="flex flex-col justify-between rounded border border-[#D9CFB8] bg-white/70 p-4"
+              className="flex flex-col justify-between border border-[#C8BA9E] bg-[#FAF6EC] p-4"
             >
               <div>
-                <h3 className="font-serif-official text-lg font-bold text-[#1A202C]">
+                <h3 className="font-editorial text-lg font-bold text-[#1F1C18]">
                   Yeni Oturum Aç
                 </h3>
-                <p className="mt-1 text-xs text-slate-600">
-                  Oda kur, Discord davet linkini kopyala ve arkadaşlarını salona çağır (3–10 kişi).
+                <p className="mt-1 text-xs leading-relaxed text-[#5C5344]">
+                  Oda kurup davet linkini arkadaşlarına gönder. En az 3, en fazla 10 delege katılabilir.
                 </p>
               </div>
               <button
                 type="submit"
                 disabled={!name.trim() || busy}
-                className="mt-4 w-full cursor-pointer rounded bg-[#0B192C] px-4 py-2.5 text-sm font-semibold text-[#F6F1E7] transition hover:bg-[#142D4C] disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-4 w-full cursor-pointer rounded-[2px] bg-[#1F2F2A] px-4 py-2.5 text-sm font-semibold text-[#F2EAD9] transition hover:bg-[#2A3F38] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Oturumu Başlat
               </button>
@@ -114,13 +110,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             <form
               onSubmit={handleJoin}
-              className="flex flex-col justify-between rounded border border-[#D9CFB8] bg-white/70 p-4"
+              className="flex flex-col justify-between border border-[#C8BA9E] bg-[#FAF6EC] p-4"
             >
               <div>
-                <h3 className="font-serif-official text-lg font-bold text-[#1A202C]">
-                  Mevcut Oturuma Katıl
+                <h3 className="font-editorial text-lg font-bold text-[#1F1C18]">
+                  Oturuma Katıl
                 </h3>
-                <label className="mt-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                <label className="font-typewriter mt-2 block text-[11px] font-bold uppercase tracking-wider text-[#5C5344]">
                   5 Haneli Oda Kodu
                 </label>
                 <input
@@ -129,15 +125,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   placeholder="ABCDE"
-                  className="mt-1 w-full rounded border border-[#C7BCA3] bg-white px-3 py-2 font-mono-code text-base font-bold tracking-widest text-[#1A202C] uppercase outline-none focus:border-[#0B192C]"
+                  className="font-typewriter mt-1 w-full rounded-[2px] border border-[#B5A587] bg-white px-3 py-2 text-base font-bold tracking-[0.2em] text-[#1F1C18] uppercase outline-none focus:border-[#1F1C18]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!name.trim() || code.trim().length < 5 || busy}
-                className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded border-2 border-[#0B192C] bg-[#C9A227] px-4 py-2 text-sm font-bold text-[#0B192C] transition hover:bg-[#D8B43C] disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-4 w-full cursor-pointer rounded-[2px] border-2 border-[#1F1C18] bg-[#C6973F] px-4 py-2 text-sm font-bold text-[#1F1C18] transition hover:bg-[#D4A64E] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Users className="h-4 w-4" />
                 Salona Gir
               </button>
             </form>

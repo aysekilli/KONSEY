@@ -6,7 +6,7 @@ export const CARDS: Record<CardType, CardDefinition> = {
     name: 'VETO',
     shortLabel: 'VETO',
     description:
-      'Oylama aşamasında seçili önergeyi anında reddeder. Kullanım bedeli -10 puandır (Rusya hariç).',
+      'Oylama aşamasında seçili önergeyi anında reddeder. Kullanım bedeli -10 puandır (Nordvar Kutup Birliği hariç).',
     playablePhases: ['VOTING'],
   },
   AMENDMENT: {

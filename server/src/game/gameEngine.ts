@@ -48,7 +48,7 @@ export interface InternalPlayer {
   doubleVoteActive: boolean;
   exemptActive: boolean;
   forcedAbstainThisRound: boolean;
-  turkeyPactBonusUsedRound: number;
+  firstPactBonusUsedRound: number;
 }
 
 export interface InternalProposal {
@@ -180,7 +180,7 @@ export function createRoom(code: string, hostName: string, now = Date.now()): {
     doubleVoteActive: false,
     exemptActive: false,
     forcedAbstainThisRound: false,
-    turkeyPactBonusUsedRound: 0,
+    firstPactBonusUsedRound: 0,
   };
 
   const room: InternalRoom = {
@@ -239,7 +239,7 @@ export function joinRoom(
     doubleVoteActive: false,
     exemptActive: false,
     forcedAbstainThisRound: false,
-    turkeyPactBonusUsedRound: 0,
+    firstPactBonusUsedRound: 0,
   };
   room.players.push(player);
   addLog(room, `${trimmed} salona katıldı.`, 'info', now);
@@ -406,13 +406,13 @@ export function startGame(room: InternalRoom, playerId: string, now = Date.now()
   const available = shuffle(COUNTRIES.map((c) => c.id).filter((id) => !usedIds.has(id)));
   for (const p of room.players) {
     if (!p.countryId) {
-      p.countryId = available.pop() ?? 'switzerland';
+      p.countryId = available.pop() ?? 'alpinya';
     }
     p.score = 0;
     p.cards = dealCardsForPlayer(room.mode);
     p.intelReveals = [];
     p.activePowerUsed = false;
-    p.turkeyPactBonusUsedRound = 0;
+    p.firstPactBonusUsedRound = 0;
   }
 
   room.maxRounds = room.mode === 'short' ? 3 : 6;
@@ -559,7 +559,7 @@ export function playCard(
     card.used = true;
     prop.vetoedBy = { playerId: player.id, countryName: actorCountry.name };
     prop.passed = false;
-    if (player.countryId !== 'russia') {
+    if (player.countryId !== 'nordvar') {
       player.score -= 10;
     }
     addLog(
@@ -647,22 +647,22 @@ export function useCountryActivePower(
 
   const c = getDisplayCountry(player);
 
-  if (player.countryId === 'usa') {
+  if (player.countryId === 'valoria') {
     player.activePowerUsed = true;
     player.doubleVoteActive = true;
     addLog(room, `${c.flag} ${c.name} Süper Güç Ağırlığını açtı (bu tur 2x oy)!`, 'warning', now);
     return { ok: true };
   }
 
-  if (player.countryId === 'uk') {
+  if (player.countryId === 'veldon') {
     player.activePowerUsed = true;
     player.exemptActive = true;
     player.score += 20;
-    addLog(room, `${c.flag} ${c.name} Acil Brexit ilan etti (+20 puan, oylamadan muaf)!`, 'stamp', now);
+    addLog(room, `${c.flag} ${c.name} Acil Çıkış Protokolü ilan etti (+20 puan, oylamadan muaf)!`, 'stamp', now);
     return { ok: true };
   }
 
-  if (player.countryId === 'france') {
+  if (player.countryId === 'montclair') {
     const target = room.players.find((p) => p.id === targetPlayerId && p.id !== player.id);
     if (!target) return { ok: false, error: 'Hedef bir ülke seçmelisin.' };
     player.activePowerUsed = true;
@@ -754,8 +754,8 @@ export function respondPact(
   if (accept) {
     for (const pid of [pact.fromId, pact.toId]) {
       const p = room.players.find((pl) => pl.id === pid);
-      if (p && p.countryId === 'turkey' && p.turkeyPactBonusUsedRound !== room.round) {
-        p.turkeyPactBonusUsedRound = room.round;
+      if (p && p.countryId === 'meridya' && p.firstPactBonusUsedRound !== room.round) {
+        p.firstPactBonusUsedRound = room.round;
         p.score += 20;
       }
     }
@@ -769,7 +769,7 @@ function finalizeProposalsToCaucus(room: InternalRoom, now: number): void {
       id: randomUUID(),
       authorId: 'system',
       authorCountryName: 'Genel Sekreterlik',
-      authorFlag: '🇺🇳',
+      authorFlag: '🏛️',
       text: 'Hiçbir şey yapmayalım; kriz belki kendiliğinden çözülür.',
       tone: 'chaotic',
       isFallback: true,
@@ -807,11 +807,11 @@ function finalizeProposalsToCaucus(room: InternalRoom, now: number): void {
     }
   }
 
-  // Brezilya pasifi: kendi önergesi gündeme girerse +15 puan
+  // Solaris pasifi: kendi önergesi gündeme girerse +15 puan
   for (const pr of room.proposals) {
     if (!pr.shortlisted || pr.isFallback) continue;
     const author = room.players.find((p) => p.id === pr.authorId);
-    if (author && author.countryId === 'brazil') {
+    if (author && author.countryId === 'solaris') {
       author.score += 15;
     }
   }
@@ -862,7 +862,7 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
       else if (rawChoice === 'NO') noW += weight;
       else {
         absC += 1;
-        if (p.countryId === 'switzerland') {
+        if (p.countryId === 'alpinya') {
           p.score += 15;
         }
       }
@@ -888,10 +888,10 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
       if (author) {
         author.score += 25 * summitMult;
       }
-      // Japonya pasifi
+      // Zenova pasifi
       for (const p of room.players) {
         if (
-          p.countryId === 'japan' &&
+          p.countryId === 'zenova' &&
           p.id !== prop.authorId &&
           !p.exemptActive &&
           prop.votes[p.id] === 'YES'
@@ -923,10 +923,10 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
     }
   }
 
-  // Kuzey Kore pasifi
+  // Kragona pasifi
   if (anyRejected) {
     for (const p of room.players) {
-      if (p.countryId === 'north_korea') {
+      if (p.countryId === 'kragonia') {
         p.score += 15;
         if (room.worldMeters) {
           room.worldMeters.chaos = clampMeter(room.worldMeters.chaos + 10);
@@ -1032,7 +1032,7 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
     }
   }
 
-  // BM Bülteni üret
+  // Konsey Bülteni üret
   const crisis = room.currentCrisis;
   const passedCount = shortlisted.filter((p) => p.passed).length;
   const rejectedCount = shortlisted.length - passedCount;
@@ -1044,11 +1044,11 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
 
   room.bulletins.unshift({
     round: room.round,
-    crisisCode: crisis?.code ?? 'BM-000',
+    crisisCode: crisis?.code ?? 'KK-000',
     crisisTitle: crisis?.title ?? 'Genel Kurul',
     headline:
       passedCount > 0
-        ? `BM KARARI KABUL EDİLDİ (${passedCount} Madde)`
+        ? `KONSEY KARARI KABUL EDİLDİ (${passedCount} Madde)`
         : 'GENEL KURUL KİLİTLENDİ — KARAR ÇIKMADI',
     summary,
     passedCount,
@@ -1082,9 +1082,9 @@ function finalizeAwardAndEndRound(room: InternalRoom, now: number): void {
     if (p) p.score += 20;
   }
 
-  // Vatikan pasifi: aldığı her oy ekstra +10 puan
+  // Aurelia pasifi: aldığı her oy ekstra +10 puan
   for (const p of room.players) {
-    if (p.countryId === 'vatican' && tally[p.id]) {
+    if (p.countryId === 'aurelia' && tally[p.id]) {
       p.score += tally[p.id] * 10;
     }
   }

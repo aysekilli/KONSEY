@@ -147,7 +147,7 @@ export const AGENDAS: AgendaTemplate[] = [
     id: 'ag-meter-peace-high',
     category: 'meter',
     conditionType: 'meter_target',
-    title: 'Nobel Adayı',
+    title: 'Barış Madalyası Adayı',
     description: 'Oyun sonunda Dünya Barış göstergesi en az 65 olsun.',
     meterKey: 'peace',
     meterOperator: 'gte',
