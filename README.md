@@ -10,7 +10,7 @@
 - **MUN Aksiyon Kartları:** `VETO`, `AMENDMENT` (Ek Madde), `POINT OF ORDER` (Usul İtirazı — 20 sn savunma & kart kilidi) ve `LOBİ BASKISI` (İstihbarat).
 - **Gizli Kulis & Otomatik Ajandalar:** 1'e 1 özel mesajlaşma, gizli pakt teklifleri ve hakem (Chair) gerektirmeyen sunucu taraflı otomatik ajanda değerlendirmesi.
 
-## Teknoloji Yığını
+## Tech Stacck
 - **Monorepo:** npm workspaces (`shared`, `server`, `client`)
 - **Backend:** Node.js, Express, Socket.IO, TypeScript, Vitest
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
