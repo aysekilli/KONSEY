@@ -1,11 +1,38 @@
 import React, { useEffect, useState } from 'react';
+import { Dices } from 'lucide-react';
+import {
+  createRandomAppearance,
+  DEFAULT_CHARACTER_APPEARANCE,
+  EYEWEAR_OPTIONS,
+  HAIR_COLORS,
+  HAIR_STYLE_OPTIONS,
+  NECKWEAR_OPTIONS,
+  PIN_OPTIONS,
+  sanitizeAppearance,
+  SKIN_TONES,
+  SUIT_OPTIONS,
+  type CharacterAppearance,
+} from '@konsey/shared';
+import { CharacterAvatar } from './CharacterAvatar';
 import { AssemblyEmblem, InkUnderline } from './Illustrations';
 import { Stamp } from './Stamp';
 
+const CHARACTER_STORAGE_KEY = 'konsey_character_v1';
+
+function loadSavedAppearance(): CharacterAppearance {
+  try {
+    const raw = localStorage.getItem(CHARACTER_STORAGE_KEY);
+    if (!raw) return DEFAULT_CHARACTER_APPEARANCE;
+    return sanitizeAppearance(JSON.parse(raw) as Partial<CharacterAppearance>);
+  } catch {
+    return DEFAULT_CHARACTER_APPEARANCE;
+  }
+}
+
 interface HomeViewProps {
   initialRoomCode?: string;
-  onCreateRoom: (name: string) => Promise<void>;
-  onJoinRoom: (code: string, name: string) => Promise<void>;
+  onCreateRoom: (name: string, appearance: CharacterAppearance) => Promise<void>;
+  onJoinRoom: (code: string, name: string, appearance: CharacterAppearance) => Promise<void>;
   error: string | null;
 }
 
@@ -18,6 +45,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [name, setName] = useState('');
   const [code, setCode] = useState(initialRoomCode);
   const [busy, setBusy] = useState(false);
+  const [appearance, setAppearance] = useState<CharacterAppearance>(loadSavedAppearance);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHARACTER_STORAGE_KEY, JSON.stringify(appearance));
+    } catch {
+      // ignore storage errors
+    }
+  }, [appearance]);
 
   useEffect(() => {
     if (initialRoomCode) setCode(initialRoomCode.toUpperCase());
@@ -27,7 +63,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     e.preventDefault();
     if (!name.trim() || busy) return;
     setBusy(true);
-    await onCreateRoom(name.trim());
+    await onCreateRoom(name.trim(), appearance);
     setBusy(false);
   };
 
@@ -35,7 +71,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     e.preventDefault();
     if (!name.trim() || !code.trim() || busy) return;
     setBusy(true);
-    await onJoinRoom(code.trim().toUpperCase(), name.trim());
+    await onJoinRoom(code.trim().toUpperCase(), name.trim(), appearance);
     setBusy(false);
   };
 
@@ -72,7 +108,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
 
-          <div className="mb-6">
+          <div className="mb-5">
             <label className="font-typewriter mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4A4236]">
               Delege Adınız
             </label>
@@ -84,6 +120,182 @@ export const HomeView: React.FC<HomeViewProps> = ({
               placeholder="Örn: Büyükelçi Ahmet"
               className="w-full rounded-[2px] border border-[#B5A587] bg-[#FAF6EC] px-3.5 py-2.5 text-sm text-[#1F1C18] outline-none focus:border-[#1F1C18]"
             />
+          </div>
+
+          {/* Diplomat Portresi & Resmi Kıyafet Özelleştirme */}
+          <div className="mb-6 border border-[#C8BA9E] bg-[#FAF6EC] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#DFD5C0] pb-2">
+              <span className="font-typewriter text-xs font-bold uppercase tracking-wider text-[#4A4236]">
+                Diplomat Portresi &amp; Resmi Kıyafet
+              </span>
+              <button
+                type="button"
+                onClick={() => setAppearance(createRandomAppearance())}
+                className="flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#B5A587] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1F1C18] hover:border-[#1F1C18]"
+              >
+                <Dices className="h-3.5 w-3.5 text-[#8C651E]" />
+                Rastgele
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div className="flex shrink-0 flex-col items-center gap-1.5">
+                <CharacterAvatar appearance={appearance} size="xl" />
+                <span className="font-typewriter text-[10px] text-[#6B5F4D]">ÖNİZLEME</span>
+              </div>
+
+              <div className="grid flex-1 gap-2.5 text-xs">
+                <div>
+                  <span className="font-typewriter mb-1 block text-[10px] font-bold text-[#6B5F4D]">
+                    RESMİ KIYAFET
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUIT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAppearance((p) => ({ ...p, suit: opt.id }))}
+                        className={`cursor-pointer rounded-[2px] border px-2 py-1 text-[11px] font-medium transition ${
+                          appearance.suit === opt.id
+                            ? 'border-[#1F1C18] bg-[#1F2F2A] text-[#F2EAD9]'
+                            : 'border-[#C8BA9E] bg-white text-[#1F1C18] hover:border-[#1F1C18]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="font-typewriter mb-1 block text-[10px] font-bold text-[#6B5F4D]">
+                    AKSESUAR
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {NECKWEAR_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAppearance((p) => ({ ...p, neckwear: opt.id }))}
+                        className={`cursor-pointer rounded-[2px] border px-2 py-1 text-[11px] font-medium transition ${
+                          appearance.neckwear === opt.id
+                            ? 'border-[#1F1C18] bg-[#1F2F2A] text-[#F2EAD9]'
+                            : 'border-[#C8BA9E] bg-white text-[#1F1C18] hover:border-[#1F1C18]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <span className="font-typewriter mb-1 block text-[10px] font-bold text-[#6B5F4D]">
+                      GÖZLÜK
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {EYEWEAR_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setAppearance((p) => ({ ...p, eyewear: opt.id }))}
+                          className={`cursor-pointer rounded-[2px] border px-2 py-1 text-[11px] font-medium transition ${
+                            appearance.eyewear === opt.id
+                              ? 'border-[#1F1C18] bg-[#1F2F2A] text-[#F2EAD9]'
+                              : 'border-[#C8BA9E] bg-white text-[#1F1C18] hover:border-[#1F1C18]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="font-typewriter mb-1 block text-[10px] font-bold text-[#6B5F4D]">
+                      SAÇ STİLİ
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {HAIR_STYLE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setAppearance((p) => ({ ...p, hairStyle: opt.id }))}
+                          className={`cursor-pointer rounded-[2px] border px-2 py-1 text-[11px] font-medium transition ${
+                            appearance.hairStyle === opt.id
+                              ? 'border-[#1F1C18] bg-[#1F2F2A] text-[#F2EAD9]'
+                              : 'border-[#C8BA9E] bg-white text-[#1F1C18] hover:border-[#1F1C18]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-typewriter text-[10px] font-bold text-[#6B5F4D]">
+                      SAÇ:
+                    </span>
+                    {HAIR_COLORS.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() => setAppearance((p) => ({ ...p, hairColor: hex }))}
+                        className={`h-5 w-5 cursor-pointer rounded-full border ${
+                          appearance.hairColor === hex
+                            ? 'scale-110 border-2 border-[#8C651E] ring-1 ring-[#1F1C18]'
+                            : 'border-[#B5A587]'
+                        }`}
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-typewriter text-[10px] font-bold text-[#6B5F4D]">
+                      TEN:
+                    </span>
+                    {SKIN_TONES.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() => setAppearance((p) => ({ ...p, skinTone: hex }))}
+                        className={`h-5 w-5 cursor-pointer rounded-full border ${
+                          appearance.skinTone === hex
+                            ? 'scale-110 border-2 border-[#8C651E] ring-1 ring-[#1F1C18]'
+                            : 'border-[#B5A587]'
+                        }`}
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-typewriter text-[10px] font-bold text-[#6B5F4D]">
+                      ROZET:
+                    </span>
+                    {PIN_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAppearance((p) => ({ ...p, pin: opt.id }))}
+                        className={`cursor-pointer rounded-[2px] border px-1.5 py-0.5 text-[10px] font-medium ${
+                          appearance.pin === opt.id
+                            ? 'border-[#1F1C18] bg-[#1F2F2A] text-[#F2EAD9]'
+                            : 'border-[#C8BA9E] bg-white text-[#1F1C18]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">

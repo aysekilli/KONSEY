@@ -1,14 +1,30 @@
-import React, { useState } from 'react';
-import { Check, Copy, Crown, Play, Shuffle } from 'lucide-react';
-import { COUNTRIES, type CountryId, type GameMode, type RoomPublicState } from '@konsey/shared';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, Bot, Check, Copy, Crown, Play, Shuffle, X } from 'lucide-react';
+import {
+  CHARACTERS,
+  COUNTRIES,
+  type CharacterId,
+  type CountryId,
+  type CrisisSeverityMode,
+  type CrisisToneMode,
+  type GameMode,
+  type RoomPublicState,
+} from '@konsey/shared';
+import { CharacterAvatar } from './CharacterAvatar';
 import { InkUnderline } from './Illustrations';
 import { Stamp } from './Stamp';
 
 interface LobbyViewProps {
   publicState: RoomPublicState;
   playerId: string;
+  onGoHome: () => void;
   onSelectMode: (mode: GameMode) => Promise<void>;
+  onSelectCrisisTone: (crisisTone: CrisisToneMode) => Promise<void>;
+  onSelectCrisisSeverity: (crisisSeverity: CrisisSeverityMode) => Promise<void>;
+  onAddBot: () => Promise<void>;
+  onRemoveBot: (botId: string) => Promise<void>;
   onSelectCountry: (countryId: CountryId, customName?: string) => Promise<void>;
+  onSelectCharacter: (characterId: CharacterId) => Promise<void>;
   onRandomizeCountries: () => Promise<void>;
   onStartGame: () => Promise<void>;
   error: string | null;
@@ -17,8 +33,14 @@ interface LobbyViewProps {
 export const LobbyView: React.FC<LobbyViewProps> = ({
   publicState,
   playerId,
+  onGoHome,
   onSelectMode,
+  onSelectCrisisTone,
+  onSelectCrisisSeverity,
+  onAddBot,
+  onRemoveBot,
   onSelectCountry,
+  onSelectCharacter,
   onRandomizeCountries,
   onStartGame,
   error,
@@ -27,6 +49,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const isHost = Boolean(me?.isHost);
   const [customName, setCustomName] = useState('');
   const [copied, setCopied] = useState(false);
+  const [showRulesModal, setShowRulesModal] = useState(true);
+
+  useEffect(() => {
+    if (!showRulesModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowRulesModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showRulesModal]);
 
   const inviteUrl = `${window.location.origin}/room/${publicState.code}`;
 
@@ -49,6 +81,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <div className="placard-dark mb-6 flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onGoHome}
+                title="Ana menüye dön"
+                className="font-editorial cursor-pointer text-xl font-extrabold tracking-wide text-[#C6973F] transition hover:text-[#E5B85C]"
+              >
+                KONSEY
+              </button>
+              <span className="h-5 w-px bg-[#32473F]" />
               <span className="font-editorial text-2xl font-bold text-[#F2EAD9]">
                 Genel Kurul Salonu
               </span>
@@ -62,6 +103,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(true)}
+              className="flex cursor-pointer items-center gap-2 rounded-[2px] border border-[#32473F] bg-[#131E1A] px-3.5 py-2 text-xs font-semibold text-[#F2EAD9] transition hover:border-[#C6973F]"
+            >
+              <BookOpen className="h-4 w-4 text-[#C6973F]" />
+              Kurallar
+            </button>
+
             <button
               onClick={copyInvite}
               className="flex cursor-pointer items-center gap-2 rounded-[2px] border border-[#C6973F]/60 bg-[#131E1A] px-3.5 py-2 text-xs font-semibold text-[#F2EAD9] transition hover:border-[#C6973F]"
@@ -145,12 +195,123 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   </p>
                 </button>
               </div>
+
+              <div className="mt-4 border-t border-[#32473F] pt-3">
+                <div className="font-typewriter mb-2 text-[11px] font-bold uppercase tracking-wider text-[#C6973F]">
+                  Kriz Modu
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onSelectCrisisTone('funny')}
+                    className={`cursor-pointer rounded-[2px] border p-2.5 text-left transition ${
+                      publicState.crisisTone === 'funny'
+                        ? 'border-[#C6973F] bg-[#253831]'
+                        : 'border-[#32473F] bg-[#16221E]/70 opacity-75 hover:opacity-100'
+                    } ${!isHost ? 'cursor-default' : ''}`}
+                  >
+                    <div className="font-editorial text-sm font-bold text-[#F2EAD9]">
+                      Komik Mod
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[#C7BEB0]">
+                      Absürt ve mizahi krizler
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onSelectCrisisTone('serious')}
+                    className={`cursor-pointer rounded-[2px] border p-2.5 text-left transition ${
+                      publicState.crisisTone === 'serious'
+                        ? 'border-[#C6973F] bg-[#253831]'
+                        : 'border-[#32473F] bg-[#16221E]/70 opacity-75 hover:opacity-100'
+                    } ${!isHost ? 'cursor-default' : ''}`}
+                  >
+                    <div className="font-editorial text-sm font-bold text-[#F2EAD9]">
+                      Ciddi Mod
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[#C7BEB0]">
+                      Gerçekçi diplomatik krizler
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 border-t border-[#32473F] pt-3">
+                <div className="font-typewriter mb-2 text-[11px] font-bold uppercase tracking-wider text-[#C6973F]">
+                  Kriz Seviyesi
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onSelectCrisisSeverity('simple')}
+                    className={`cursor-pointer rounded-[2px] border p-2 text-left transition ${
+                      publicState.crisisSeverity === 'simple'
+                        ? 'border-[#4EA874] bg-[#1C3328]'
+                        : 'border-[#32473F] bg-[#16221E]/70 opacity-75 hover:opacity-100'
+                    } ${!isHost ? 'cursor-default' : ''}`}
+                  >
+                    <div className="font-editorial text-xs font-bold text-[#F2EAD9]">
+                      Basit Kriz
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-[#C7BEB0]">Hafif etki</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onSelectCrisisSeverity('normal')}
+                    className={`cursor-pointer rounded-[2px] border p-2 text-left transition ${
+                      publicState.crisisSeverity === 'normal'
+                        ? 'border-[#C6973F] bg-[#253831]'
+                        : 'border-[#32473F] bg-[#16221E]/70 opacity-75 hover:opacity-100'
+                    } ${!isHost ? 'cursor-default' : ''}`}
+                  >
+                    <div className="font-editorial text-xs font-bold text-[#F2EAD9]">
+                      Normal Kriz
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-[#C7BEB0]">Dengeli</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onSelectCrisisSeverity('extreme')}
+                    className={`cursor-pointer rounded-[2px] border p-2 text-left transition ${
+                      publicState.crisisSeverity === 'extreme'
+                        ? 'border-[#C94C4C] bg-[#361B1B]'
+                        : 'border-[#32473F] bg-[#16221E]/70 opacity-75 hover:opacity-100'
+                    } ${!isHost ? 'cursor-default' : ''}`}
+                  >
+                    <div className="font-editorial text-xs font-bold text-[#F2EAD9]">
+                      Ekstrem Kriz
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-[#C7BEB0]">Yüksek risk</p>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="placard-dark p-4">
-              <h2 className="font-editorial text-lg font-bold text-[#C6973F]">
-                Masadaki Delegeler ({publicState.players.length}/10)
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-lg font-bold text-[#C6973F]">
+                  Masadaki Delegeler ({publicState.players.length}/10)
+                </h2>
+                {isHost && (
+                  <button
+                    type="button"
+                    onClick={onAddBot}
+                    disabled={publicState.players.length >= 10}
+                    className="flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#C6973F]/60 bg-[#131E1A] px-2.5 py-1 text-xs font-semibold text-[#C6973F] transition hover:border-[#C6973F] hover:bg-[#1E2E28] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Bot className="h-3.5 w-3.5" />
+                    + Bot Ekle
+                  </button>
+                )}
+              </div>
               <InkUnderline className="mb-3 h-2 w-32 text-[#C6973F]/60" />
 
               <ul className="space-y-2">
@@ -160,11 +321,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     className="flex items-center justify-between rounded-[2px] border border-[#32473F] bg-[#16221E]/80 px-3 py-2 text-sm"
                   >
                     <div className="flex items-center gap-2.5">
+                      <CharacterAvatar
+                        appearance={p.characterAppearance}
+                        characterId={p.characterId}
+                        size="sm"
+                      />
                       <span className="text-lg">{p.countryFlag ?? '🏳️'}</span>
                       <div>
                         <div className="flex items-center gap-1.5 font-semibold text-[#F2EAD9]">
                           {p.name}
                           {p.isHost && <Crown className="h-3.5 w-3.5 text-[#C6973F]" />}
+                          {p.isBot && (
+                            <span className="font-typewriter rounded-[2px] border border-[#32473F] bg-[#121C19] px-1.5 py-0.5 text-[10px] font-bold text-[#C6973F]">
+                              BOT
+                            </span>
+                          )}
                           {p.id === playerId && (
                             <span className="font-hand text-base text-[#C6973F]">(sen)</span>
                           )}
@@ -174,9 +345,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                         </div>
                       </div>
                     </div>
-                    {!p.connected && (
-                      <span className="font-typewriter text-[11px] text-amber-300">Koptu</span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {!p.connected && (
+                        <span className="font-typewriter text-[11px] text-amber-300">Koptu</span>
+                      )}
+                      {isHost && p.isBot && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveBot(p.id)}
+                          title="Botu çıkar"
+                          className="cursor-pointer rounded-[2px] p-1 text-[#A89F91] transition hover:bg-[#3A1B1B] hover:text-rose-300"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -219,6 +402,36 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 placeholder="Özel ülke adı (opsiyonel — örn: Muz Cumhuriyeti, Bulut Prensliği...)"
                 className="w-full rounded-[2px] border border-[#B5A587] bg-[#FAF6EC] px-3 py-2 text-sm text-[#1F1C18] outline-none focus:border-[#1F1C18]"
               />
+            </div>
+
+            {/* Resmi Diplomat Karakter Seçimi */}
+            <div className="mb-5">
+              <div className="font-typewriter mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B5F4D]">
+                Resmi Diplomat Kıyafetin &amp; Karakterin
+              </div>
+              <div className="grid gap-2 sm:grid-cols-4">
+                {CHARACTERS.map((ch) => {
+                  const selected = me?.characterId === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => onSelectCharacter(ch.id)}
+                      className={`flex cursor-pointer items-center gap-2 rounded-[2px] border p-2 text-left transition ${
+                        selected
+                          ? 'border-2 border-[#1F1C18] bg-[#FFF8E6] shadow-[2px_2px_0_#8C651E]'
+                          : 'border-[#C8BA9E] bg-[#FAF6EC] hover:border-[#1F1C18]'
+                      }`}
+                    >
+                      <CharacterAvatar characterId={ch.id} size="sm" />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-bold text-[#1F1C18]">{ch.name}</div>
+                        <div className="truncate text-[10px] text-[#5C5344]">{ch.title}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -270,6 +483,78 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
         </div>
       </div>
+
+      {showRulesModal && (
+        <div
+          onClick={() => setShowRulesModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="paper-sheet relative w-full max-w-2xl border-2 border-[#C6973F] p-6 sm:p-8 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(false)}
+              aria-label="Kapat"
+              className="absolute right-4 top-4 cursor-pointer rounded-[2px] p-1.5 text-[#5C5344] transition hover:bg-[#E5DEC9] hover:text-[#1F1C18]"
+            >
+              <X className="h-6 w-6" />
+            </button>
+
+            <h2 className="font-editorial text-center text-3xl font-extrabold tracking-wide text-[#1F1C18] sm:text-5xl">
+              OYUN KURALLARI
+            </h2>
+            <InkUnderline className="mx-auto mb-6 mt-2 h-2.5 w-48 text-[#8C651E]" />
+
+            <div className="space-y-4 sm:space-y-5">
+              <div className="rounded-[2px] border-l-4 border-[#8C651E] bg-[#FAF6EC] px-4 py-3">
+                <div className="font-editorial text-xl font-extrabold text-[#1F1C18] sm:text-2xl">
+                  1. KRİZİ OKU
+                </div>
+                <p className="text-lg font-medium text-[#3D362C] sm:text-xl">
+                  Her tur yeni bir dünya krizi çıkar.
+                </p>
+              </div>
+
+              <div className="rounded-[2px] border-l-4 border-[#8C651E] bg-[#FAF6EC] px-4 py-3">
+                <div className="font-editorial text-xl font-extrabold text-[#1F1C18] sm:text-2xl">
+                  2. ÖNERGE YAZ
+                </div>
+                <p className="text-lg font-medium text-[#3D362C] sm:text-xl">
+                  Çözümünü yaz, gündeme sok.
+                </p>
+              </div>
+
+              <div className="rounded-[2px] border-l-4 border-[#8C651E] bg-[#FAF6EC] px-4 py-3">
+                <div className="font-editorial text-xl font-extrabold text-[#1F1C18] sm:text-2xl">
+                  3. KULİS YAP
+                </div>
+                <p className="text-lg font-medium text-[#3D362C] sm:text-xl">
+                  Gizli mesaj at, pakt kur, kart oyna.
+                </p>
+              </div>
+
+              <div className="rounded-[2px] border-l-4 border-[#8C651E] bg-[#FAF6EC] px-4 py-3">
+                <div className="font-editorial text-xl font-extrabold text-[#1F1C18] sm:text-2xl">
+                  4. OYLA &amp; KAZAN
+                </div>
+                <p className="text-lg font-medium text-[#3D362C] sm:text-xl">
+                  Gizli ajandanı tamamla, en çok puanı topla!
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(false)}
+              className="mt-6 w-full cursor-pointer rounded-[2px] bg-[#1F2F2A] py-3.5 text-lg font-extrabold tracking-wide text-[#C6973F] transition hover:bg-[#2A3F38] sm:text-xl"
+            >
+              ANLADIM, MASAYA GEÇ
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

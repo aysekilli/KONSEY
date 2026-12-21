@@ -1,18 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import {
   AGENDAS,
+  AVATAR_BG_COLORS,
   CARDS,
+  CHARACTERS,
+  CHARACTER_MAP,
   COUNTRIES,
   COUNTRY_MAP,
   CRISES,
+  createRandomAppearance,
+  sanitizeAppearance,
   type ActionResult,
   type AgendaCategory,
   type AwardResult,
   type BulletinEntry,
   type CardType,
+  type CharacterAppearance,
+  type CharacterId,
   type ClientRoomState,
   type CountryId,
   type CrisisItem,
+  type CrisisSeverityMode,
+  type CrisisToneMode,
   type EventLogItem,
   type GameMode,
   type IntelReveal,
@@ -25,6 +34,7 @@ import {
   type PublicPlayer,
   type RevealedPlayerEndgame,
   type RoomPublicState,
+  type SharedNoteItem,
   type VoteChoice,
   type WhisperMessage,
   type WorldMeters,
@@ -35,9 +45,12 @@ export interface InternalPlayer {
   sessionToken: string;
   name: string;
   isHost: boolean;
+  isBot: boolean;
   connected: boolean;
   countryId: CountryId | null;
   customCountryName: string | null;
+  characterId: CharacterId | null;
+  characterAppearance: CharacterAppearance;
   score: number;
   agendas: PlayerAgenda[];
   cards: PlayerCard[];
@@ -79,6 +92,8 @@ export interface InternalProposal {
 export interface InternalRoom {
   code: string;
   mode: GameMode;
+  crisisTone: CrisisToneMode;
+  crisisSeverity: CrisisSeverityMode;
   phase: Phase;
   round: number;
   maxRounds: number;
@@ -90,10 +105,15 @@ export interface InternalRoom {
   proposals: InternalProposal[];
   shortlistSelections: Record<string, string[]>;
   awardVotes: Record<string, string>;
+  schemerVotes: Record<string, string>;
+  extendTimeVotes: string[];
+  skipPhaseVotes: string[];
   bulletins: BulletinEntry[];
   lastAward: AwardResult | null;
   whispers: WhisperMessage[];
   pacts: PactRecord[];
+  sharedNotes: SharedNoteItem[];
+  voiceParticipantIds: string[];
   eventLog: EventLogItem[];
   passedArchive: RoomPublicState['passedArchive'];
   endgameReveal?: RevealedPlayerEndgame[];
@@ -101,20 +121,22 @@ export interface InternalRoom {
 
 export const PHASE_DURATIONS_MS: Record<GameMode, Partial<Record<Phase, number>>> = {
   short: {
-    CRISIS_BRIEFING: 15_000,
-    PROPOSAL: 60_000,
-    SHORTLIST: 20_000,
-    CAUCUS: 75_000,
-    VOTING: 30_000,
-    BULLETIN_AWARD: 25_000,
+    WORLD_INTRO: 60_000,
+    CRISIS_BRIEFING: 30_000,
+    PROPOSAL: 90_000,
+    SHORTLIST: 30_000,
+    CAUCUS: 300_000,
+    VOTING: 60_000,
+    BULLETIN_AWARD: 40_000,
   },
   long: {
-    CRISIS_BRIEFING: 15_000,
-    PROPOSAL: 90_000,
-    SHORTLIST: 20_000,
-    CAUCUS: 120_000,
-    VOTING: 45_000,
-    BULLETIN_AWARD: 25_000,
+    WORLD_INTRO: 90_000,
+    CRISIS_BRIEFING: 35_000,
+    PROPOSAL: 120_000,
+    SHORTLIST: 35_000,
+    CAUCUS: 300_000,
+    VOTING: 75_000,
+    BULLETIN_AWARD: 45_000,
   },
 };
 
@@ -157,7 +179,12 @@ function addLog(
   }
 }
 
-export function createRoom(code: string, hostName: string, now = Date.now()): {
+export function createRoom(
+  code: string,
+  hostName: string,
+  now = Date.now(),
+  characterAppearance?: Partial<CharacterAppearance> | null
+): {
   room: InternalRoom;
   hostPlayer: InternalPlayer;
 } {
@@ -167,9 +194,12 @@ export function createRoom(code: string, hostName: string, now = Date.now()): {
     sessionToken: randomUUID(),
     name: trimmed,
     isHost: true,
+    isBot: false,
     connected: true,
     countryId: null,
     customCountryName: null,
+    characterId: CHARACTERS[0].id,
+    characterAppearance: sanitizeAppearance(characterAppearance),
     score: 0,
     agendas: [],
     cards: [],
@@ -186,6 +216,8 @@ export function createRoom(code: string, hostName: string, now = Date.now()): {
   const room: InternalRoom = {
     code: code.toUpperCase(),
     mode: 'short',
+    crisisTone: 'funny',
+    crisisSeverity: 'normal',
     phase: 'LOBBY',
     round: 0,
     maxRounds: 3,
@@ -197,10 +229,15 @@ export function createRoom(code: string, hostName: string, now = Date.now()): {
     proposals: [],
     shortlistSelections: {},
     awardVotes: {},
+    schemerVotes: {},
+    extendTimeVotes: [],
+    skipPhaseVotes: [],
     bulletins: [],
     lastAward: null,
     whispers: [],
     pacts: [],
+    sharedNotes: [],
+    voiceParticipantIds: [],
     eventLog: [],
     passedArchive: [],
   };
@@ -212,7 +249,8 @@ export function createRoom(code: string, hostName: string, now = Date.now()): {
 export function joinRoom(
   room: InternalRoom,
   playerName: string,
-  now = Date.now()
+  now = Date.now(),
+  characterAppearance?: Partial<CharacterAppearance> | null
 ): { ok: boolean; error?: string; player?: InternalPlayer } {
   if (room.phase !== 'LOBBY') {
     return { ok: false, error: 'Oturum çoktan başladı.' };
@@ -226,9 +264,12 @@ export function joinRoom(
     sessionToken: randomUUID(),
     name: trimmed,
     isHost: false,
+    isBot: false,
     connected: true,
     countryId: null,
     customCountryName: null,
+    characterId: CHARACTERS[room.players.length % CHARACTERS.length].id,
+    characterAppearance: sanitizeAppearance(characterAppearance),
     score: 0,
     agendas: [],
     cards: [],
@@ -255,6 +296,125 @@ export function setGameMode(room: InternalRoom, playerId: string, mode: GameMode
   return { ok: true };
 }
 
+export function setCrisisTone(
+  room: InternalRoom,
+  playerId: string,
+  crisisTone: CrisisToneMode
+): ActionResult {
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player?.isHost) return { ok: false, error: 'Sadece host kriz modunu değiştirebilir.' };
+  if (room.phase !== 'LOBBY') {
+    return { ok: false, error: 'Oyun başladıktan sonra kriz modu değişmez.' };
+  }
+  if (crisisTone !== 'funny' && crisisTone !== 'serious') {
+    return { ok: false, error: 'Geçersiz kriz modu.' };
+  }
+  room.crisisTone = crisisTone;
+  return { ok: true };
+}
+
+export function setCrisisSeverity(
+  room: InternalRoom,
+  playerId: string,
+  crisisSeverity: CrisisSeverityMode
+): ActionResult {
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player?.isHost) return { ok: false, error: 'Sadece host kriz seviyesini değiştirebilir.' };
+  if (room.phase !== 'LOBBY') {
+    return { ok: false, error: 'Oyun başladıktan sonra kriz seviyesi değişmez.' };
+  }
+  if (crisisSeverity !== 'simple' && crisisSeverity !== 'normal' && crisisSeverity !== 'extreme') {
+    return { ok: false, error: 'Geçersiz kriz seviyesi.' };
+  }
+  room.crisisSeverity = crisisSeverity;
+  return { ok: true };
+}
+
+const BOT_NAMES = [
+  'Büyükelçi Atlas',
+  'Müsteşar Defne',
+  'Ataşe Poyraz',
+  'Konsolos Mira',
+  'Elçi Kaan',
+  'Sefir Selin',
+  'Delege Bora',
+  'Başkatip İrem',
+  'Temsilci Arda',
+  'Sözcü Deniz',
+];
+
+export function addBot(
+  room: InternalRoom,
+  playerId: string,
+  now = Date.now()
+): ActionResult & { botId?: string } {
+  const host = room.players.find((p) => p.id === playerId);
+  if (!host?.isHost) return { ok: false, error: 'Sadece host bot ekleyebilir.' };
+  if (room.phase !== 'LOBBY') return { ok: false, error: 'Sadece lobide bot eklenebilir.' };
+  if (room.players.length >= 10) {
+    return { ok: false, error: 'Oda dolu (maksimum 10 delege).' };
+  }
+
+  const usedNames = new Set(room.players.map((p) => p.name));
+  const botName =
+    BOT_NAMES.find((n) => !usedNames.has(n)) ?? `Bot Delege ${room.players.length + 1}`;
+
+  const usedCountries = new Set(room.players.map((p) => p.countryId).filter(Boolean));
+  const freeCountries = shuffle(COUNTRIES.map((c) => c.id).filter((id) => !usedCountries.has(id)));
+  const countryId = freeCountries[0] ?? null;
+
+  const usedChars = new Set(room.players.map((p) => p.characterId).filter(Boolean));
+  const freeChars = shuffle(CHARACTERS.map((c) => c.id).filter((id) => !usedChars.has(id)));
+  const characterId = freeChars[0] ?? CHARACTERS[room.players.length % CHARACTERS.length].id;
+
+  const bot: InternalPlayer = {
+    id: randomUUID(),
+    sessionToken: randomUUID(),
+    name: botName,
+    isHost: false,
+    isBot: true,
+    connected: true,
+    countryId,
+    customCountryName: null,
+    characterId,
+    characterAppearance: createRandomAppearance(),
+    score: 0,
+    agendas: [],
+    cards: [],
+    intelReveals: [],
+    pointOfOrderUntil: null,
+    cardsLockedThisRound: false,
+    activePowerUsed: false,
+    doubleVoteActive: false,
+    exemptActive: false,
+    forcedAbstainThisRound: false,
+    firstPactBonusUsedRound: 0,
+  };
+
+  room.players.push(bot);
+  const c = getDisplayCountry(bot);
+  addLog(room, `${bot.name} (${c.flag} ${c.name}) bot olarak salona katıldı.`, 'info', now);
+  return { ok: true, botId: bot.id };
+}
+
+export function removeBot(
+  room: InternalRoom,
+  playerId: string,
+  botId: string,
+  now = Date.now()
+): ActionResult {
+  const host = room.players.find((p) => p.id === playerId);
+  if (!host?.isHost) return { ok: false, error: 'Sadece host bot çıkarabilir.' };
+  if (room.phase !== 'LOBBY') return { ok: false, error: 'Oyun başladıktan sonra bot çıkarılamaz.' };
+
+  const target = room.players.find((p) => p.id === botId && p.isBot);
+  if (!target) return { ok: false, error: 'Bot bulunamadı.' };
+
+  room.players = room.players.filter((p) => p.id !== botId);
+  addLog(room, `${target.name} salondan çıkarıldı.`, 'info', now);
+  return { ok: true };
+}
+
 export function selectCountry(
   room: InternalRoom,
   playerId: string,
@@ -278,6 +438,21 @@ export function selectCountry(
   player.countryId = countryId;
   const cleanedCustom = customName?.trim().slice(0, 32);
   player.customCountryName = cleanedCustom ? cleanedCustom : null;
+  return { ok: true };
+}
+
+export function selectCharacter(
+  room: InternalRoom,
+  playerId: string,
+  characterId: CharacterId
+): ActionResult {
+  if (room.phase !== 'LOBBY') {
+    return { ok: false, error: 'Karakter seçimi sadece lobide yapılabilir.' };
+  }
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player) return { ok: false, error: 'Oyuncu bulunamadı.' };
+  if (!CHARACTER_MAP[characterId]) return { ok: false, error: 'Geçersiz karakter.' };
+  player.characterId = characterId;
   return { ok: true };
 }
 
@@ -344,6 +519,7 @@ function dealAgendasForGame(room: InternalRoom): void {
         points: tpl.points,
         targetPlayerId,
         targetWord: tpl.targetWord,
+        targetTone: tpl.targetTone,
         meterKey: tpl.meterKey,
         meterOperator: tpl.meterOperator,
         meterValue: tpl.meterValue,
@@ -357,10 +533,30 @@ function dealAgendasForGame(room: InternalRoom): void {
 function pickNextCrisis(room: InternalRoom): CrisisItem {
   const wantSummit = room.mode === 'long' && room.round === 4;
   let pool = CRISES.filter(
-    (c) => c.isSummit === wantSummit && !room.usedCrisisIds.includes(c.id)
+    (c) =>
+      c.toneMode === room.crisisTone &&
+      c.severity === room.crisisSeverity &&
+      c.isSummit === wantSummit &&
+      !room.usedCrisisIds.includes(c.id)
   );
   if (pool.length === 0) {
-    pool = CRISES.filter((c) => c.isSummit === wantSummit);
+    pool = CRISES.filter(
+      (c) =>
+        c.toneMode === room.crisisTone &&
+        c.severity === room.crisisSeverity &&
+        c.isSummit === wantSummit
+    );
+  }
+  if (pool.length === 0) {
+    pool = CRISES.filter(
+      (c) =>
+        c.toneMode === room.crisisTone &&
+        c.severity === room.crisisSeverity &&
+        !room.usedCrisisIds.includes(c.id)
+    );
+  }
+  if (pool.length === 0) {
+    pool = CRISES.filter((c) => c.toneMode === room.crisisTone && c.isSummit === wantSummit);
   }
   const picked = pool[Math.floor(Math.random() * pool.length)];
   room.usedCrisisIds.push(picked.id);
@@ -372,6 +568,9 @@ function startRound(room: InternalRoom, now: number): void {
   room.proposals = [];
   room.shortlistSelections = {};
   room.awardVotes = {};
+  room.schemerVotes = {};
+  room.extendTimeVotes = [];
+  room.skipPhaseVotes = [];
   room.lastAward = null;
 
   for (const p of room.players) {
@@ -404,10 +603,19 @@ export function startGame(room: InternalRoom, playerId: string, now = Date.now()
   // Ülke seçmeyenlere boşta kalan ülkelerden otomatik ata
   const usedIds = new Set(room.players.map((p) => p.countryId).filter(Boolean));
   const available = shuffle(COUNTRIES.map((c) => c.id).filter((id) => !usedIds.has(id)));
-  for (const p of room.players) {
+  const bgPool = shuffle(AVATAR_BG_COLORS);
+  for (let i = 0; i < room.players.length; i++) {
+    const p = room.players[i];
     if (!p.countryId) {
       p.countryId = available.pop() ?? 'alpinya';
     }
+    if (!p.characterId) {
+      p.characterId = CHARACTERS[0].id;
+    }
+    p.characterAppearance = {
+      ...p.characterAppearance,
+      bgColor: bgPool[i % bgPool.length],
+    };
     p.score = 0;
     p.cards = dealCardsForPlayer(room.mode);
     p.intelReveals = [];
@@ -422,11 +630,22 @@ export function startGame(room: InternalRoom, playerId: string, now = Date.now()
   room.bulletins = [];
   room.whispers = [];
   room.pacts = [];
+  room.sharedNotes = [];
   room.passedArchive = [];
+  room.extendTimeVotes = [];
+  room.skipPhaseVotes = [];
   room.endgameReveal = undefined;
 
   dealAgendasForGame(room);
-  startRound(room, now);
+  room.currentCrisis = null;
+  room.phase = 'WORLD_INTRO';
+  room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].WORLD_INTRO ?? 45_000);
+  addLog(
+    room,
+    'Dünya Durum Brifingi açıldı. Delegeler ülkelerin güncel hallerini inceliyor.',
+    'info',
+    now
+  );
   return { ok: true };
 }
 
@@ -523,6 +742,127 @@ export function submitAwardVote(
   const target = room.players.find((p) => p.id === targetPlayerId);
   if (!target) return { ok: false, error: 'Hedef delege bulunamadı.' };
   room.awardVotes[playerId] = targetPlayerId;
+  return { ok: true };
+}
+
+export function submitSchemerVote(
+  room: InternalRoom,
+  playerId: string,
+  targetPlayerId: string
+): ActionResult {
+  if (room.phase !== 'BULLETIN_AWARD') {
+    return { ok: false, error: 'Ödül oylaması şu an açık değil.' };
+  }
+  if (playerId === targetPlayerId) {
+    return { ok: false, error: 'Kendine oy veremezsin.' };
+  }
+  const target = room.players.find((p) => p.id === targetPlayerId);
+  if (!target) return { ok: false, error: 'Hedef delege bulunamadı.' };
+  room.schemerVotes[playerId] = targetPlayerId;
+  return { ok: true };
+}
+
+function getHumanVoteThreshold(room: InternalRoom): number {
+  const connectedHumans = room.players.filter((p) => !p.isBot && p.connected);
+  return Math.max(1, Math.ceil(connectedHumans.length / 2));
+}
+
+export function voteExtendTime(
+  room: InternalRoom,
+  playerId: string,
+  now = Date.now()
+): ActionResult & { extended?: boolean } {
+  if (!room.phaseEndsAt || room.phase === 'LOBBY' || room.phase === 'GAME_OVER') {
+    return { ok: false, error: 'Bu fazda süre oylaması yapılamaz.' };
+  }
+  const player = room.players.find((p) => p.id === playerId && !p.isBot);
+  if (!player) return { ok: false, error: 'Oyuncu bulunamadı.' };
+  if (!player.isHost) {
+    return { ok: false, error: 'Sadece host süre ekleyebilir.' };
+  }
+
+  room.phaseEndsAt = Math.max(now, room.phaseEndsAt) + 60_000;
+  room.extendTimeVotes = [];
+  addLog(room, 'HOST KARARI: Süreye +60 sn eklendi!', 'success', now);
+  return { ok: true, extended: true };
+}
+
+export function voteSkipPhase(
+  room: InternalRoom,
+  playerId: string,
+  now = Date.now()
+): ActionResult & { skipped?: boolean } {
+  if (
+    room.phase !== 'WORLD_INTRO' &&
+    room.phase !== 'CRISIS_BRIEFING' &&
+    room.phase !== 'CAUCUS'
+  ) {
+    return { ok: false, error: 'Bu fazda erken geçiş oylaması yapılamaz.' };
+  }
+  const player = room.players.find((p) => p.id === playerId && !p.isBot);
+  if (!player) return { ok: false, error: 'Oyuncu bulunamadı.' };
+
+  if (room.skipPhaseVotes.includes(playerId)) {
+    room.skipPhaseVotes = room.skipPhaseVotes.filter((id) => id !== playerId);
+    return { ok: true, skipped: false };
+  }
+
+  room.skipPhaseVotes.push(playerId);
+  const needed = getHumanVoteThreshold(room);
+  if (room.skipPhaseVotes.length >= needed) {
+    addLog(room, 'OYLAMA KABUL EDİLDİ: Bir sonraki aşamaya geçiliyor.', 'info', now);
+    advancePhase(room, now);
+    return { ok: true, skipped: true };
+  }
+  return { ok: true, skipped: false };
+}
+
+export function shareNoteWithAlly(
+  room: InternalRoom,
+  fromId: string,
+  toId: string,
+  text: string,
+  now = Date.now()
+): ActionResult {
+  if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER') {
+    return { ok: false, error: 'Not paylaşımı sadece oyun sırasında açıktır.' };
+  }
+  const from = room.players.find((p) => p.id === fromId);
+  const to = room.players.find((p) => p.id === toId);
+  if (!from || !to || fromId === toId) {
+    return { ok: false, error: 'Geçersiz ittifak ortağı.' };
+  }
+  if (room.mode === 'long') {
+    const hasPact = room.pacts.some(
+      (pk) =>
+        (pk.status === 'active' || pk.status === 'resolved') &&
+        ((pk.fromId === fromId && pk.toId === toId) || (pk.fromId === toId && pk.toId === fromId))
+    );
+    if (!hasPact) {
+      return {
+        ok: false,
+        error: 'Uzun modda not paylaşmak için önce Gizli Kulis üzerinden aktif bir pakt kurmalısın.',
+      };
+    }
+  }
+  const cleaned = text.trim().slice(0, 1000);
+  if (cleaned.length < 2) {
+    return { ok: false, error: 'Paylaşılacak not en az 2 karakter olmalı.' };
+  }
+  const c = getDisplayCountry(from);
+  room.sharedNotes.unshift({
+    id: randomUUID(),
+    fromId,
+    fromName: from.name,
+    fromCountryName: c.name,
+    fromCountryFlag: c.flag,
+    toId,
+    text: cleaned,
+    timestamp: now,
+  });
+  if (room.sharedNotes.length > 50) {
+    room.sharedNotes.length = 50;
+  }
   return { ok: true };
 }
 
@@ -783,7 +1123,7 @@ function finalizeProposalsToCaucus(room: InternalRoom, now: number): void {
       noWeight: 0,
       abstainCount: 0,
     });
-  } else if (room.proposals.length <= 4) {
+  } else if (room.proposals.length <= 3) {
     for (const pr of room.proposals) {
       pr.shortlisted = true;
     }
@@ -817,7 +1157,9 @@ function finalizeProposalsToCaucus(room: InternalRoom, now: number): void {
   }
 
   room.phase = 'CAUCUS';
-  room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].CAUCUS ?? 75_000);
+  room.extendTimeVotes = [];
+  room.skipPhaseVotes = [];
+  room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].CAUCUS ?? 300_000);
 }
 
 function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
@@ -1028,6 +1370,40 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
           ag.completed = true;
           player.score += ag.points;
         }
+      } else if (ag.conditionType === 'vote_minority') {
+        const hit = shortlisted.some((prop) => {
+          if (prop.vetoedBy || prop.passed === null) return false;
+          const myVote = prop.votes[player.id];
+          return (prop.passed && myVote === 'NO') || (!prop.passed && myVote === 'YES');
+        });
+        if (hit) {
+          ag.completed = true;
+          player.score += ag.points;
+        }
+      } else if (ag.conditionType === 'veto_witness') {
+        if (shortlisted.some((prop) => Boolean(prop.vetoedBy))) {
+          ag.completed = true;
+          player.score += ag.points;
+        }
+      } else if (ag.conditionType === 'abstain_round') {
+        const nonVetoed = shortlisted.filter((prop) => !prop.vetoedBy);
+        if (
+          nonVetoed.length > 0 &&
+          !player.exemptActive &&
+          nonVetoed.every((prop) => (prop.votes[player.id] ?? 'ABSTAIN') === 'ABSTAIN')
+        ) {
+          ag.completed = true;
+          player.score += ag.points;
+        }
+      } else if (ag.conditionType === 'tone_pass' && ag.targetTone) {
+        if (
+          shortlisted.some(
+            (prop) => prop.passed && prop.authorId === player.id && prop.tone === ag.targetTone
+          )
+        ) {
+          ag.completed = true;
+          player.score += ag.points;
+        }
       }
     }
   }
@@ -1056,7 +1432,9 @@ function resolveVotingAndBuildBulletin(room: InternalRoom, now: number): void {
   });
 
   room.phase = 'BULLETIN_AWARD';
-  room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].BULLETIN_AWARD ?? 25_000);
+  room.extendTimeVotes = [];
+  room.skipPhaseVotes = [];
+  room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].BULLETIN_AWARD ?? 40_000);
 }
 
 function finalizeAwardAndEndRound(room: InternalRoom, now: number): void {
@@ -1099,6 +1477,44 @@ function finalizeAwardAndEndRound(room: InternalRoom, now: number): void {
     votes: tally,
   };
 
+  // İkinci ödül oylaması: Gecenin Kulis Kurdu (+15 puan)
+  const schemerTally: Record<string, number> = {};
+  for (const targetId of Object.values(room.schemerVotes)) {
+    schemerTally[targetId] = (schemerTally[targetId] ?? 0) + 1;
+  }
+  let maxSchemerVotes = 0;
+  for (const c of Object.values(schemerTally)) {
+    if (c > maxSchemerVotes) maxSchemerVotes = c;
+  }
+  const schemerWinnerIds =
+    maxSchemerVotes > 0
+      ? Object.entries(schemerTally)
+          .filter(([, c]) => c === maxSchemerVotes)
+          .map(([id]) => id)
+      : [];
+  for (const sId of schemerWinnerIds) {
+    const p = room.players.find((pl) => pl.id === sId);
+    if (p) p.score += 15;
+  }
+  room.lastAward.schemerWinnerIds = schemerWinnerIds;
+  room.lastAward.schemerWinnerNames = schemerWinnerIds.map((id) => {
+    const p = room.players.find((pl) => pl.id === id);
+    return p ? getDisplayCountry(p).name : '';
+  });
+
+  // Ödül kazananı ajandaları
+  const allAwardWinners = new Set([...winnerIds, ...schemerWinnerIds]);
+  for (const wId of allAwardWinners) {
+    const p = room.players.find((pl) => pl.id === wId);
+    if (!p) continue;
+    for (const ag of p.agendas) {
+      if (!ag.completed && ag.conditionType === 'award_winner') {
+        ag.completed = true;
+        p.score += ag.points;
+      }
+    }
+  }
+
   if (room.round >= room.maxRounds) {
     // Oyun sonu gösterge ajandalarını değerlendir
     if (room.worldMeters) {
@@ -1138,15 +1554,20 @@ function finalizeAwardAndEndRound(room: InternalRoom, now: number): void {
 }
 
 export function advancePhase(room: InternalRoom, now = Date.now()): void {
+  room.extendTimeVotes = [];
+  room.skipPhaseVotes = [];
   switch (room.phase) {
+    case 'WORLD_INTRO':
+      startRound(room, now);
+      break;
     case 'CRISIS_BRIEFING':
       room.phase = 'PROPOSAL';
-      room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].PROPOSAL ?? 60_000);
+      room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].PROPOSAL ?? 90_000);
       break;
     case 'PROPOSAL':
-      if (room.proposals.length > 4) {
+      if (room.proposals.length > 3) {
         room.phase = 'SHORTLIST';
-        room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].SHORTLIST ?? 20_000);
+        room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].SHORTLIST ?? 30_000);
       } else {
         finalizeProposalsToCaucus(room, now);
       }
@@ -1156,7 +1577,7 @@ export function advancePhase(room: InternalRoom, now = Date.now()): void {
       break;
     case 'CAUCUS':
       room.phase = 'VOTING';
-      room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].VOTING ?? 30_000);
+      room.phaseEndsAt = now + (PHASE_DURATIONS_MS[room.mode].VOTING ?? 60_000);
       break;
     case 'VOTING':
       resolveVotingAndBuildBulletin(room, now);
@@ -1169,15 +1590,24 @@ export function advancePhase(room: InternalRoom, now = Date.now()): void {
   }
 }
 
-export function addBonusTime(room: InternalRoom, playerId: string, seconds = 30): ActionResult {
+export function addBonusTime(
+  room: InternalRoom,
+  playerId: string,
+  seconds = 30,
+  now = Date.now()
+): ActionResult {
   const host = room.players.find((p) => p.id === playerId);
   if (!host?.isHost) return { ok: false, error: 'Sadece host süre ekleyebilir.' };
   if (!room.phaseEndsAt) return { ok: false, error: 'Bu fazda zamanlayıcı yok.' };
-  room.phaseEndsAt += seconds * 1000;
+  room.phaseEndsAt = Math.max(now, room.phaseEndsAt) + seconds * 1000;
   return { ok: true };
 }
 
-export function buildClientState(room: InternalRoom, viewerId: string): ClientRoomState {
+export function buildClientState(
+  room: InternalRoom,
+  viewerId: string,
+  now = Date.now()
+): ClientRoomState {
   const viewer = room.players.find((p) => p.id === viewerId);
   const shortlistedIds = room.proposals.filter((p) => p.shortlisted).map((p) => p.id);
 
@@ -1194,15 +1624,19 @@ export function buildClientState(room: InternalRoom, viewerId: string): ClientRo
       id: p.id,
       name: p.name,
       isHost: p.isHost,
+      isBot: p.isBot,
       connected: p.connected,
       countryId: p.countryId,
       countryName: c?.name ?? null,
       countryFlag: c?.flag ?? null,
+      characterId: p.characterId,
+      characterAppearance: p.characterAppearance,
       score: p.score,
       hasSubmittedProposal: room.proposals.some((pr) => pr.authorId === p.id),
       hasVotedShortlist: Boolean(room.shortlistSelections[p.id]?.length),
       hasVotedAllProposals: hasVotedAll,
       hasVotedAward: Boolean(room.awardVotes[p.id]),
+      hasVotedSchemer: Boolean(room.schemerVotes[p.id]),
       pointOfOrderUntil: p.pointOfOrderUntil,
       cardsLockedThisRound: p.cardsLockedThisRound,
       activePowerUsed: p.activePowerUsed,
@@ -1231,10 +1665,13 @@ export function buildClientState(room: InternalRoom, viewerId: string): ClientRo
   const publicState: RoomPublicState = {
     code: room.code,
     mode: room.mode,
+    crisisTone: room.crisisTone,
+    crisisSeverity: room.crisisSeverity,
     phase: room.phase,
     round: room.round,
     maxRounds: room.maxRounds,
     phaseEndsAt: room.phaseEndsAt,
+    serverNow: now,
     worldMeters: room.worldMeters ? { ...room.worldMeters } : null,
     currentCrisis: room.currentCrisis,
     players: publicPlayers,
@@ -1243,6 +1680,11 @@ export function buildClientState(room: InternalRoom, viewerId: string): ClientRo
     lastAward: room.lastAward,
     eventLog: room.eventLog,
     passedArchive: room.passedArchive,
+    extendTimeVoteCount: room.extendTimeVotes.length,
+    extendTimeNeeded: getHumanVoteThreshold(room),
+    skipPhaseVoteCount: room.skipPhaseVotes.length,
+    skipPhaseNeeded: getHumanVoteThreshold(room),
+    voiceParticipantIds: room.voiceParticipantIds,
     endgameReveal: room.endgameReveal,
   };
 
@@ -1266,6 +1708,10 @@ export function buildClientState(room: InternalRoom, viewerId: string): ClientRo
       myShortlistVotes: room.shortlistSelections[viewerId] ?? [],
       myVotes,
       myAwardVote: room.awardVotes[viewerId] ?? null,
+      mySchemerVote: room.schemerVotes[viewerId] ?? null,
+      myExtendTimeVoted: room.extendTimeVotes.includes(viewerId),
+      mySkipPhaseVoted: room.skipPhaseVotes.includes(viewerId),
+      sharedNotes: room.sharedNotes.filter((n) => n.fromId === viewerId || n.toId === viewerId),
       myDoubleVoteActive: viewer?.doubleVoteActive ?? false,
       myExemptActive: viewer?.exemptActive ?? false,
       forcedAbstainThisRound: viewer?.forcedAbstainThisRound ?? false,

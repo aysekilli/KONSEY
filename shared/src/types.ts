@@ -1,7 +1,47 @@
 export type GameMode = 'short' | 'long';
 
+export type CrisisToneMode = 'funny' | 'serious';
+
+export type CrisisSeverityMode = 'simple' | 'normal' | 'extreme';
+
+export type CharacterId =
+  | 'ambassador-tux'
+  | 'envoy-blazer'
+  | 'chancellor-monocle'
+  | 'minister-sash'
+  | 'attache-glasses'
+  | 'delegate-coat'
+  | 'counsel-tie'
+  | 'chair-pearl';
+
+export interface CharacterTemplate {
+  id: CharacterId;
+  name: string;
+  title: string;
+  attire: string;
+  accentColor: string;
+}
+
+export type SuitStyle = 'tuxedo' | 'navy-blazer' | 'emerald-jacket' | 'burgundy-coat' | 'charcoal-suit';
+export type NeckwearStyle = 'bowtie' | 'tie' | 'sash' | 'pearl' | 'scarf';
+export type EyewearStyle = 'none' | 'glasses' | 'monocle';
+export type HairStyle = 'classic' | 'parted' | 'bun' | 'short';
+export type PinStyle = 'gold' | 'crimson' | 'emerald' | 'none';
+
+export interface CharacterAppearance {
+  suit: SuitStyle;
+  neckwear: NeckwearStyle;
+  eyewear: EyewearStyle;
+  hairStyle: HairStyle;
+  hairColor: string;
+  skinTone: string;
+  pin: PinStyle;
+  bgColor?: string;
+}
+
 export type Phase =
   | 'LOBBY'
+  | 'WORLD_INTRO'
   | 'CRISIS_BRIEFING'
   | 'PROPOSAL'
   | 'SHORTLIST'
@@ -41,6 +81,14 @@ export interface CountryTemplate {
   passiveTitle: string;
   passiveDescription: string;
   isActivePower: boolean;
+  worldStatus: Record<CrisisToneMode, string[]>;
+}
+
+export interface WorldBriefing {
+  eraLabel: string;
+  headline: string;
+  overview: string;
+  highlights: string[];
 }
 
 export interface CrisisItem {
@@ -49,6 +97,8 @@ export interface CrisisItem {
   title: string;
   briefing: string;
   isSummit: boolean;
+  toneMode: CrisisToneMode;
+  severity: CrisisSeverityMode;
   toneEffects: Record<ProposalTone, WorldMeters>;
   bulletinTemplates: {
     passed: string[];
@@ -65,7 +115,12 @@ export type AgendaConditionType =
   | 'vote_target_fail'
   | 'pact_count'
   | 'pact_betray'
-  | 'meter_target';
+  | 'meter_target'
+  | 'vote_minority'
+  | 'veto_witness'
+  | 'award_winner'
+  | 'abstain_round'
+  | 'tone_pass';
 
 export interface AgendaTemplate {
   id: string;
@@ -76,6 +131,7 @@ export interface AgendaTemplate {
   points: number;
   longModeOnly?: boolean;
   targetWord?: string;
+  targetTone?: ProposalTone;
   meterKey?: keyof WorldMeters;
   meterOperator?: 'gte' | 'lte';
   meterValue?: number;
@@ -92,6 +148,7 @@ export interface PlayerAgenda {
   points: number;
   targetPlayerId?: string;
   targetWord?: string;
+  targetTone?: ProposalTone;
   meterKey?: keyof WorldMeters;
   meterOperator?: 'gte' | 'lte';
   meterValue?: number;
@@ -119,15 +176,19 @@ export interface PublicPlayer {
   id: string;
   name: string;
   isHost: boolean;
+  isBot?: boolean;
   connected: boolean;
   countryId: CountryId | null;
   countryName: string | null;
   countryFlag: string | null;
+  characterId: CharacterId | null;
+  characterAppearance?: CharacterAppearance | null;
   score: number;
   hasSubmittedProposal: boolean;
   hasVotedShortlist: boolean;
   hasVotedAllProposals: boolean;
   hasVotedAward: boolean;
+  hasVotedSchemer?: boolean;
   pointOfOrderUntil: number | null;
   cardsLockedThisRound: boolean;
   activePowerUsed: boolean;
@@ -184,6 +245,19 @@ export interface AwardResult {
   winnerIds: string[];
   winnerNames: string[];
   votes: Record<string, number>;
+  schemerWinnerIds?: string[];
+  schemerWinnerNames?: string[];
+}
+
+export interface SharedNoteItem {
+  id: string;
+  fromId: string;
+  fromName: string;
+  fromCountryName: string;
+  fromCountryFlag: string;
+  toId: string;
+  text: string;
+  timestamp: number;
 }
 
 export interface WhisperMessage {
@@ -228,10 +302,13 @@ export interface RevealedPlayerEndgame {
 export interface RoomPublicState {
   code: string;
   mode: GameMode;
+  crisisTone: CrisisToneMode;
+  crisisSeverity: CrisisSeverityMode;
   phase: Phase;
   round: number;
   maxRounds: number;
   phaseEndsAt: number | null;
+  serverNow: number;
   worldMeters: WorldMeters | null;
   currentCrisis: CrisisItem | null;
   players: PublicPlayer[];
@@ -246,6 +323,11 @@ export interface RoomPublicState {
     amendments: string[];
     authorCountryName: string;
   }>;
+  extendTimeVoteCount: number;
+  extendTimeNeeded: number;
+  skipPhaseVoteCount: number;
+  skipPhaseNeeded: number;
+  voiceParticipantIds: string[];
   endgameReveal?: RevealedPlayerEndgame[];
 }
 
@@ -260,6 +342,10 @@ export interface PlayerPrivateState {
   myShortlistVotes: string[];
   myVotes: Record<string, VoteChoice>;
   myAwardVote: string | null;
+  mySchemerVote: string | null;
+  myExtendTimeVoted: boolean;
+  mySkipPhaseVoted: boolean;
+  sharedNotes: SharedNoteItem[];
   myDoubleVoteActive: boolean;
   myExemptActive: boolean;
   forcedAbstainThisRound: boolean;
@@ -276,4 +362,5 @@ export interface ActionResult {
   code?: string;
   playerId?: string;
   sessionToken?: string;
+  peerIds?: string[];
 }

@@ -1,0 +1,26 @@
+KONSEY — TUNNELING (DIŞARIYA AÇMA) REHBERİ
+===========================================
+
+1. Proje klasörüne git:
+   cd C:\Users\ashe\Desktop\Games\konsey
+
+2. (Sadece kodda değişiklik yaptıysan) Projeyi derle:
+   npm run build
+
+3. Sunucuyu başlat (hem backend hem frontend tek porttan — 3001 — açılır):
+   npm start
+   -> "KONSEY sunucusu http://localhost:3001 adresinde hazır." yazısını gör.
+
+4. YENİ bir ikinci terminal aç ve tüneli başlat:
+   - Önerilen (şifresiz, uyarısız):
+     npx --yes cloudflared tunnel --url http://localhost:3001
+   - Yedek (kurulumsuz SSH):
+     ssh -R 80:localhost:3001 nokey@localhost.run
+
+5. İkinci terminalde çıkan https://... linkini kopyalayıp arkadaşlarınla paylaş.
+
+ÖNEMLİ NOTLAR:
+- Oyun boyunca İKİ terminal de (sunucu + tünel) açık kalmalı.
+- Bilgisayar uyku moduna geçerse bağlantı kopar.
+- Her yeni tünel açılışında link değişir.
+- Kapatmak için iki terminalde de Ctrl + C yapman yeterli.

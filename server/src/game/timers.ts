@@ -11,16 +11,28 @@ export class TimerManager {
     }
   }
 
-  sync(room: InternalRoom, onAdvance: (room: InternalRoom) => void): void {
+  sync(room: InternalRoom, onExpire: (room: InternalRoom) => void): void {
     this.clear(room.code);
-    if (!room.phaseEndsAt) return;
+    if (!room.phaseEndsAt || room.phase === 'LOBBY' || room.phase === 'GAME_OVER') {
+      return;
+    }
 
-    const delay = Math.max(250, room.phaseEndsAt - Date.now());
+    const expectedPhase = room.phase;
+    const expectedRound = room.round;
+    const expectedEndsAt = room.phaseEndsAt;
+    const delay = Math.max(250, expectedEndsAt - Date.now());
+
     const handle = setTimeout(() => {
       this.timers.delete(room.code);
+      if (
+        room.phase !== expectedPhase ||
+        room.round !== expectedRound ||
+        room.phaseEndsAt !== expectedEndsAt
+      ) {
+        return;
+      }
       advancePhase(room, Date.now());
-      onAdvance(room);
-      this.sync(room, onAdvance);
+      onExpire(room);
     }, delay);
 
     this.timers.set(room.code, handle);

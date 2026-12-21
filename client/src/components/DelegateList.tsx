@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Crown, Lock } from 'lucide-react';
 import { COUNTRY_MAP, type RoomPublicState } from '@konsey/shared';
+import { CharacterAvatar } from './CharacterAvatar';
 import { InkUnderline } from './Illustrations';
 import { Stamp } from './Stamp';
 
@@ -11,7 +12,19 @@ interface DelegateListProps {
 
 export const DelegateList: React.FC<DelegateListProps> = ({ publicState, playerId }) => {
   const sorted = [...publicState.players].sort((a, b) => b.score - a.score);
-  const now = Date.now();
+  const [now, setNow] = useState(() => publicState.serverNow ?? Date.now());
+
+  useEffect(() => {
+    const offset = (publicState.serverNow ?? Date.now()) - Date.now();
+    setNow(Date.now() + offset);
+    if (!publicState.players.some((p) => Boolean(p.pointOfOrderUntil))) {
+      return;
+    }
+    const id = setInterval(() => {
+      setNow(Date.now() + offset);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [publicState.serverNow, publicState.players]);
 
   return (
     <aside className="placard-dark flex flex-col gap-3 p-3.5">
@@ -47,11 +60,21 @@ export const DelegateList: React.FC<DelegateListProps> = ({ publicState, playerI
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
+                  <CharacterAvatar
+                    appearance={p.characterAppearance}
+                    characterId={p.characterId}
+                    size="sm"
+                  />
                   <span className="text-xl leading-none">{p.countryFlag ?? '🏳️'}</span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 truncate text-sm font-semibold text-[#F2EAD9]">
                       <span className="truncate">{p.countryName ?? p.name}</span>
                       {p.isHost && <Crown className="h-3.5 w-3.5 shrink-0 text-[#C6973F]" />}
+                      {p.isBot && (
+                        <span className="font-typewriter shrink-0 rounded-[2px] border border-[#32473F] bg-[#121C19] px-1 py-0.2 text-[9px] font-bold text-[#C6973F]">
+                          BOT
+                        </span>
+                      )}
                     </div>
                     <div className="truncate text-[11px] text-[#A89F91]">
                       {p.name} {p.id === playerId ? '• (sen)' : ''}

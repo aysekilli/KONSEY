@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Award, Check, FileText, Flame, Handshake, Newspaper, Shield } from 'lucide-react';
 import {
   COUNTRY_MAP,
+  getCrisisDispatch,
   type PlayerPrivateState,
   type ProposalTone,
   type RoomPublicState,
   type VoteChoice,
 } from '@konsey/shared';
+import { CharacterAvatar } from './CharacterAvatar';
 import { GavelSketch, LaurelMedalSketch, TelegraphSketch } from './Illustrations';
 import { Stamp } from './Stamp';
 
@@ -17,6 +19,7 @@ interface PhaseStageProps {
   onSubmitShortlist: (proposalIds: string[]) => Promise<void>;
   onSubmitVote: (proposalId: string, choice: VoteChoice) => Promise<void>;
   onSubmitAward: (targetPlayerId: string) => Promise<void>;
+  onSubmitSchemerAward: (targetPlayerId: string) => Promise<void>;
   onUsePower: (targetPlayerId?: string) => Promise<void>;
 }
 
@@ -33,6 +36,7 @@ export const PhaseStage: React.FC<PhaseStageProps> = ({
   onSubmitShortlist,
   onSubmitVote,
   onSubmitAward,
+  onSubmitSchemerAward,
   onUsePower,
 }) => {
   const [proposalText, setProposalText] = useState('');
@@ -66,7 +70,9 @@ export const PhaseStage: React.FC<PhaseStageProps> = ({
           </div>
 
           <div className="space-y-3">
-            {reveal.map((r, idx) => (
+            {reveal.map((r, idx) => {
+              const playerMeta = publicState.players.find((p) => p.id === r.playerId);
+              return (
               <div
                 key={r.playerId}
                 className={`rounded-[2px] border p-4 ${
@@ -80,6 +86,11 @@ export const PhaseStage: React.FC<PhaseStageProps> = ({
                     <span className="font-typewriter text-lg font-bold text-[#8C651E]">
                       #{idx + 1}
                     </span>
+                    <CharacterAvatar
+                      appearance={playerMeta?.characterAppearance}
+                      characterId={playerMeta?.characterId}
+                      size="sm"
+                    />
                     <span className="text-2xl">{r.countryFlag}</span>
                     <div>
                       <div className="font-editorial text-lg font-bold text-[#1F1C18]">
@@ -114,7 +125,8 @@ export const PhaseStage: React.FC<PhaseStageProps> = ({
                   ))}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -153,23 +165,47 @@ export const PhaseStage: React.FC<PhaseStageProps> = ({
   return (
     <div className="space-y-4">
       {/* Kriz Telgrafı */}
-      {crisis && (
-        <div className="paper-sheet p-5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#C8BA9E] pb-2">
-            <span className="font-typewriter flex items-center gap-2 text-xs font-bold tracking-wider text-[#9E2A2B]">
-              <TelegraphSketch className="h-6 w-6 text-[#9E2A2B]" />
-              ACİL KONSEY TELGRAFI • {crisis.code}
-            </span>
-            {crisis.isSummit ? (
-              <Stamp label="BÜYÜK ZİRVE (2x PUAN)" variant="gold" />
-            ) : (
-              <Stamp label="GÜNDEM KRİZİ" variant="red" />
+      {crisis && (() => {
+        const dispatch = getCrisisDispatch(crisis);
+        return (
+          <div className="paper-sheet p-5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#C8BA9E] pb-2">
+              <span className="font-typewriter flex items-center gap-2 text-xs font-bold tracking-wider text-[#9E2A2B]">
+                <TelegraphSketch className="h-6 w-6 text-[#9E2A2B]" />
+                {dispatch.urgencyLabel} • {crisis.code}
+              </span>
+              {crisis.isSummit ? (
+                <Stamp label="BÜYÜK ZİRVE (2x PUAN)" variant="gold" />
+              ) : (
+                <Stamp label="ACİL TELGRAF" variant="red" />
+              )}
+            </div>
+
+            <div className="mb-2 rounded-[2px] border-l-4 border-[#9E2A2B] bg-[#F7E3E3]/70 px-3 py-1.5 font-typewriter text-[11px] font-bold text-[#7A1E1F]">
+              {dispatch.tickerLine}
+            </div>
+
+            <h2 className="font-editorial text-2xl font-bold text-[#1F1C18]">{crisis.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#363028]">{crisis.briefing}</p>
+
+            {(publicState.phase === 'CRISIS_BRIEFING' || publicState.phase === 'PROPOSAL') && (
+              <div className="mt-3.5 space-y-2 border-t border-[#DFD5C0] pt-3">
+                <ul className="space-y-1 text-xs text-[#4A4236]">
+                  {dispatch.fieldIntel.map((line, i) => (
+                    <li key={i} className="flex items-start gap-1.5">
+                      <span className="font-typewriter font-bold text-[#9E2A2B]">▸</span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="rounded-[2px] bg-[#FAF6EC] px-2.5 py-1.5 text-[11px] font-semibold text-[#8C651E]">
+                  {dispatch.stakesSummary}
+                </div>
+              </div>
             )}
           </div>
-          <h2 className="font-editorial text-2xl font-bold text-[#1F1C18]">{crisis.title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#363028]">{crisis.briefing}</p>
-        </div>
-      )}
+        );
+      })()}
 
       {/* CRISIS_BRIEFING */}
       {publicState.phase === 'CRISIS_BRIEFING' && (
@@ -543,6 +579,34 @@ export const PhaseStage: React.FC<PhaseStageProps> = ({
                         picked
                           ? 'border-[#C6973F] bg-[#C6973F] text-[#1F1C18]'
                           : 'border-[#32473F] bg-[#16221E] text-[#F2EAD9] hover:border-[#C6973F]'
+                      }`}
+                    >
+                      {p.countryFlag} {p.countryName}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          <div className="placard-dark border-[#9E2A2B]/60 p-5">
+            <div className="font-editorial flex items-center gap-2 text-lg font-bold text-rose-300">
+              <Flame className="h-5 w-5" />
+              Gecenin Kulis Kurdu — En Kurnaz Hamle (+15 Puan)
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {publicState.players
+                .filter((p) => p.id !== privateState.playerId)
+                .map((p) => {
+                  const picked = privateState.mySchemerVote === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => onSubmitSchemerAward(p.id)}
+                      className={`cursor-pointer rounded-[2px] border px-3.5 py-2 text-xs font-semibold transition ${
+                        picked
+                          ? 'border-rose-400 bg-rose-400 text-[#1F1C18]'
+                          : 'border-[#32473F] bg-[#16221E] text-[#F2EAD9] hover:border-rose-400'
                       }`}
                     >
                       {p.countryFlag} {p.countryName}

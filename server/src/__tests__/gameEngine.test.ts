@@ -1,23 +1,46 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  addBonusTime,
+  addBot,
   advancePhase,
   buildClientState,
   createRoom,
   joinRoom,
+  PHASE_DURATIONS_MS,
   playCard,
   proposePact,
   randomizeCountries,
+  removeBot,
   respondPact,
+  selectCharacter,
   selectCountry,
   sendWhisper,
+  setCrisisSeverity,
+  setCrisisTone,
   setGameMode,
+  shareNoteWithAlly,
   startGame,
   submitAwardVote,
   submitProposal,
+  submitSchemerVote,
   submitShortlistVote,
   submitVote,
   useCountryActivePower,
+  voteExtendTime,
+  voteSkipPhase,
 } from '../game/gameEngine.js';
+import { runBotsForPhase } from '../game/botRunner.js';
+import { TimerManager } from '../game/timers.js';
+import {
+  AGENDAS,
+  CHARACTERS,
+  COUNTRIES,
+  CRISES,
+  getCrisisDispatch,
+  WORLD_BRIEFINGS,
+  type CrisisSeverityMode,
+  type CrisisToneMode,
+} from '@konsey/shared';
 
 describe('KONSEY gameEngine', () => {
   it('1. Oda kurar, ülke seçer ve Kısa/Uzun mod başlangıcını doğru kurar', () => {
@@ -32,6 +55,8 @@ describe('KONSEY gameEngine', () => {
 
     // Kısa mod
     expect(startGame(room, hostPlayer.id).ok).toBe(true);
+    expect(room.phase).toBe('WORLD_INTRO');
+    advancePhase(room);
     expect(room.phase).toBe('CRISIS_BRIEFING');
     expect(room.maxRounds).toBe(3);
     expect(room.worldMeters).toBeNull();
@@ -62,7 +87,8 @@ describe('KONSEY gameEngine', () => {
     p2.agendas = [];
     p3.agendas = [];
 
-    // CRISIS_BRIEFING -> PROPOSAL
+    // WORLD_INTRO -> CRISIS_BRIEFING -> PROPOSAL
+    advancePhase(room);
     advancePhase(room);
     expect(room.phase).toBe('PROPOSAL');
 
@@ -118,6 +144,7 @@ describe('KONSEY gameEngine', () => {
       joinRoom(room, 'P5').player!,
     ];
     startGame(room, hostPlayer.id);
+    advancePhase(room); // CRISIS_BRIEFING
     advancePhase(room); // PROPOSAL
 
     players.forEach((p, idx) => {
@@ -141,6 +168,7 @@ describe('KONSEY gameEngine', () => {
     joinRoom(emptyRoom, 'E2');
     joinRoom(emptyRoom, 'E3');
     startGame(emptyRoom, eh.id);
+    advancePhase(emptyRoom); // CRISIS_BRIEFING
     advancePhase(emptyRoom); // PROPOSAL
     advancePhase(emptyRoom); // CAUCUS
     expect(emptyRoom.phase).toBe('CAUCUS');
@@ -158,6 +186,7 @@ describe('KONSEY gameEngine', () => {
     selectCountry(room, p3.id, 'valoria');
     startGame(room, hostPlayer.id);
 
+    advancePhase(room); // CRISIS_BRIEFING
     advancePhase(room); // PROPOSAL
     submitProposal(room, p3.id, 'Uzay istasyonu kuralım', 'economic');
     advancePhase(room); // CAUCUS
@@ -208,6 +237,7 @@ describe('KONSEY gameEngine', () => {
 
     startGame(room, hostPlayer.id);
     pAurelia.agendas = [];
+    advancePhase(room); // CRISIS_BRIEFING
     advancePhase(room); // PROPOSAL
     submitProposal(room, hostPlayer.id, 'Barış anlaşması', 'peaceful');
     submitProposal(room, pMontclair.id, 'Savaş vergisi', 'chaotic');
@@ -280,6 +310,7 @@ describe('KONSEY gameEngine', () => {
       },
     ];
 
+    advancePhase(room); // CRISIS_BRIEFING
     advancePhase(room); // PROPOSAL
     submitProposal(room, hostPlayer.id, 'Herkese ücretsiz çay dağıtılsın', 'peaceful');
     advancePhase(room); // CAUCUS
@@ -310,6 +341,7 @@ describe('KONSEY gameEngine', () => {
     const p2 = joinRoom(room, 'B').player!;
     const p3 = joinRoom(room, 'C').player!;
     startGame(room, hostPlayer.id);
+    advancePhase(room); // CRISIS_BRIEFING
     advancePhase(room); // PROPOSAL
 
     sendWhisper(room, p2.id, p3.id, 'Gizli planımız bu');
@@ -334,5 +366,307 @@ describe('KONSEY gameEngine', () => {
     const assigned = [hostPlayer.countryId, p2.countryId, p3.countryId];
     expect(assigned.every(Boolean)).toBe(true);
     expect(new Set(assigned).size).toBe(3);
+  });
+
+  it('9. setCrisisTone ciddi/komik kriz havuzunu ve 4. tur zirve krizlerini doğru ayırır', () => {
+    const { room: seriousRoom, hostPlayer: sh } = createRoom('SRS1', 'Host');
+    const sp2 = joinRoom(seriousRoom, 'D2').player!;
+    joinRoom(seriousRoom, 'D3');
+
+    expect(setCrisisTone(seriousRoom, sp2.id, 'serious').ok).toBe(false);
+    expect(setCrisisTone(seriousRoom, sh.id, 'serious').ok).toBe(true);
+    setGameMode(seriousRoom, sh.id, 'long');
+    startGame(seriousRoom, sh.id);
+    expect(seriousRoom.phase).toBe('WORLD_INTRO');
+    advancePhase(seriousRoom); // CRISIS_BRIEFING (Tur 1)
+
+    expect(seriousRoom.currentCrisis?.toneMode).toBe('serious');
+    expect(seriousRoom.currentCrisis?.isSummit).toBe(false);
+
+    // 4. tura ilerle ve ciddi zirve krizini doğrula
+    while (seriousRoom.round < 4) {
+      advancePhase(seriousRoom);
+    }
+    expect(seriousRoom.round).toBe(4);
+    expect(seriousRoom.currentCrisis?.toneMode).toBe('serious');
+    expect(seriousRoom.currentCrisis?.isSummit).toBe(true);
+
+    // Komik mod varsayılan
+    const { room: funnyRoom, hostPlayer: fh } = createRoom('FNY1', 'Host');
+    joinRoom(funnyRoom, 'D2');
+    joinRoom(funnyRoom, 'D3');
+    startGame(funnyRoom, fh.id);
+    advancePhase(funnyRoom);
+    expect(funnyRoom.currentCrisis?.toneMode).toBe('funny');
+  });
+
+  it('10. addBot ve removeBot host yetkisi, maksimum 10 oyuncu ve benzersiz ülke atamasını korur', () => {
+    const { room, hostPlayer } = createRoom('BOTS1', 'Host');
+    const human2 = joinRoom(room, 'Human2').player!;
+
+    expect(addBot(room, human2.id).ok).toBe(false);
+
+    const b1 = addBot(room, hostPlayer.id);
+    expect(b1.ok).toBe(true);
+    expect(room.players).toHaveLength(3);
+    const botPlayer = room.players.find((p) => p.id === b1.botId);
+    expect(botPlayer?.isBot).toBe(true);
+    expect(botPlayer?.countryId).not.toBeNull();
+
+    // Bot çıkarma
+    expect(removeBot(room, human2.id, b1.botId!).ok).toBe(false);
+    expect(removeBot(room, hostPlayer.id, b1.botId!).ok).toBe(true);
+    expect(room.players).toHaveLength(2);
+
+    // 10 oyuncuya kadar bot ekle, 11. reddedilsin
+    for (let i = 0; i < 8; i++) {
+      expect(addBot(room, hostPlayer.id).ok).toBe(true);
+    }
+    expect(room.players).toHaveLength(10);
+    expect(addBot(room, hostPlayer.id).ok).toBe(false);
+
+    const countryIds = room.players.map((p) => p.countryId).filter(Boolean);
+    expect(new Set(countryIds).size).toBe(countryIds.length);
+  });
+
+  it('11. Kriz havuzu tüm ton x seviye kombinasyonlarını içerir ve setCrisisSeverity doğru kriz seçer', () => {
+    const tones: CrisisToneMode[] = ['funny', 'serious'];
+    const severities: CrisisSeverityMode[] = ['simple', 'normal', 'extreme'];
+
+    for (const tone of tones) {
+      for (const sev of severities) {
+        const normals = CRISES.filter((c) => c.toneMode === tone && c.severity === sev && !c.isSummit);
+        const summits = CRISES.filter((c) => c.toneMode === tone && c.severity === sev && c.isSummit);
+        expect(normals.length).toBeGreaterThanOrEqual(8);
+        expect(summits.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+
+    const { room, hostPlayer } = createRoom('SEV1', 'Host');
+    joinRoom(room, 'P2');
+    joinRoom(room, 'P3');
+
+    expect(setCrisisSeverity(room, hostPlayer.id, 'extreme').ok).toBe(true);
+    setCrisisTone(room, hostPlayer.id, 'serious');
+    setGameMode(room, hostPlayer.id, 'long');
+    startGame(room, hostPlayer.id);
+    advancePhase(room); // CRISIS_BRIEFING (Tur 1)
+
+    expect(room.currentCrisis?.severity).toBe('extreme');
+    expect(room.currentCrisis?.toneMode).toBe('serious');
+    expect(room.currentCrisis?.isSummit).toBe(false);
+
+    while (room.round < 4) {
+      advancePhase(room);
+    }
+    expect(room.currentCrisis?.severity).toBe('extreme');
+    expect(room.currentCrisis?.toneMode).toBe('serious');
+    expect(room.currentCrisis?.isSummit).toBe(true);
+  });
+
+  it('12. 1 insan + 2 bot ile tam oyun baştan sona sorunsuz tamamlanır', () => {
+    const { room, hostPlayer } = createRoom('SOLO1', 'Ayşe');
+    addBot(room, hostPlayer.id);
+    addBot(room, hostPlayer.id);
+    setCrisisSeverity(room, hostPlayer.id, 'simple');
+
+    expect(startGame(room, hostPlayer.id).ok).toBe(true);
+
+    let safety = 0;
+    while (room.phase !== 'GAME_OVER' && safety < 50) {
+      safety++;
+      if (room.phase === 'PROPOSAL') {
+        submitProposal(room, hostPlayer.id, 'Ortak çözüm önergesi', 'peaceful');
+        runBotsForPhase(room);
+      } else if (room.phase === 'SHORTLIST') {
+        submitShortlistVote(room, hostPlayer.id, [room.proposals[0].id]);
+        runBotsForPhase(room);
+      } else if (room.phase === 'CAUCUS') {
+        runBotsForPhase(room);
+      } else if (room.phase === 'VOTING') {
+        for (const pr of room.proposals.filter((p) => p.shortlisted && !p.vetoedBy)) {
+          submitVote(room, hostPlayer.id, pr.id, 'YES');
+        }
+        runBotsForPhase(room);
+      } else if (room.phase === 'BULLETIN_AWARD') {
+        const botTarget = room.players.find((p) => p.id !== hostPlayer.id)!;
+        submitAwardVote(room, hostPlayer.id, botTarget.id);
+        runBotsForPhase(room);
+      }
+      advancePhase(room);
+    }
+
+    expect(room.phase).toBe('GAME_OVER');
+    expect(room.bulletins).toHaveLength(3);
+    expect(room.endgameReveal).toHaveLength(3);
+  });
+
+  it('13. Gerçek ülke isimleri, ülke durum maddeleri ve 6 dünya brifingi eksiksiz tanımlıdır', () => {
+    expect(COUNTRIES).toHaveLength(10);
+    for (const c of COUNTRIES) {
+      expect(c.name.length).toBeGreaterThan(2);
+      expect(c.worldStatus.funny.length).toBeGreaterThanOrEqual(2);
+      expect(c.worldStatus.serious.length).toBeGreaterThanOrEqual(2);
+    }
+
+    const tones: CrisisToneMode[] = ['funny', 'serious'];
+    const severities: CrisisSeverityMode[] = ['simple', 'normal', 'extreme'];
+    for (const t of tones) {
+      for (const s of severities) {
+        const wb = WORLD_BRIEFINGS[t][s];
+        expect(wb.headline.length).toBeGreaterThan(5);
+        expect(wb.overview.length).toBeGreaterThan(20);
+        expect(wb.highlights.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it('14. addBonusTime, serverNow ve TimerManager bayat zamanlayıcı koruması doğru çalışır', () => {
+    vi.useFakeTimers();
+    try {
+      const base = 1_700_000_000_000;
+      vi.setSystemTime(base);
+
+      const { room, hostPlayer } = createRoom('TIME1', 'Host');
+      addBot(room, hostPlayer.id);
+      addBot(room, hostPlayer.id);
+      startGame(room, hostPlayer.id, base);
+
+      const clientState = buildClientState(room, hostPlayer.id, base + 123);
+      expect(clientState.publicState.serverNow).toBe(base + 123);
+
+      // Süre dolmuşken addBonusTime geçmişe değil şimdiye eklemeli
+      room.phaseEndsAt = base - 5000;
+      expect(addBonusTime(room, hostPlayer.id, 30, base).ok).toBe(true);
+      expect(room.phaseEndsAt).toBe(base + 30_000);
+
+      // TimerManager bayat fazı ilerletmemeli
+      const tm = new TimerManager();
+      let expiredCalls = 0;
+      tm.sync(room, () => {
+        expiredCalls++;
+      });
+
+      // Süre dolmadan host fazı manuel geçerse eski timer tetiklenmemeli
+      advancePhase(room, base + 1000);
+      expect(room.phase).toBe('CRISIS_BRIEFING');
+      vi.advanceTimersByTime(35_000);
+      expect(expiredCalls).toBe(0);
+      tm.clear(room.code);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('15. Karakter seçimi, 5 dk CAUCUS süresi, demokratik süre/geçiş oylaması, 2. ödül, genişletilmiş ajandalar ve ittifak not paylaşımı çalışır', () => {
+    const base = 1_700_000_000_000;
+    const { room, hostPlayer } = createRoom('FEAT1', 'Ayşe', base);
+    const p2 = joinRoom(room, 'Mert', base).player!;
+    const p3 = joinRoom(room, 'Ece', base).player!;
+
+    expect(CHARACTERS.length).toBeGreaterThanOrEqual(8);
+    expect(selectCharacter(room, hostPlayer.id, 'chair-pearl').ok).toBe(true);
+    expect(hostPlayer.characterId).toBe('chair-pearl');
+
+    // CAUCUS süresi 5 dakika (300_000 ms)
+    expect(PHASE_DURATIONS_MS.short.CAUCUS).toBe(300_000);
+    expect(PHASE_DURATIONS_MS.long.CAUCUS).toBe(300_000);
+
+    // Genişletilmiş ajanda havuzu (>= 38)
+    expect(AGENDAS.length).toBeGreaterThanOrEqual(38);
+
+    setGameMode(room, hostPlayer.id, 'long');
+    startGame(room, hostPlayer.id, base);
+
+    // WORLD_INTRO -> sadece host süre ekleyebilir
+    const beforeEnds = room.phaseEndsAt!;
+    expect(voteExtendTime(room, p2.id, base).ok).toBe(false);
+    expect(addBonusTime(room, p2.id, 30, base).ok).toBe(false);
+    expect(voteExtendTime(room, hostPlayer.id, base).extended).toBe(true);
+    expect(room.phaseEndsAt).toBe(beforeEnds + 60_000);
+
+    // Çoğunluk oyuyla faz geçişi
+    expect(voteSkipPhase(room, hostPlayer.id, base).skipped).toBe(false);
+    expect(voteSkipPhase(room, p2.id, base).skipped).toBe(true);
+    expect(room.phase).toBe('CRISIS_BRIEFING');
+
+    // Kriz detayı kontrolü
+    const dispatch = getCrisisDispatch(room.currentCrisis!);
+    expect(dispatch.fieldIntel).toHaveLength(3);
+    expect(dispatch.tickerLine.length).toBeGreaterThan(10);
+
+    advancePhase(room, base); // PROPOSAL
+    submitProposal(room, hostPlayer.id, 'Ortak barış anlaşması imzalansın', 'peaceful');
+    advancePhase(room, base); // CAUCUS
+
+    // Uzun modda pakt olmadan not paylaşılamaz
+    expect(shareNoteWithAlly(room, hostPlayer.id, p2.id, 'Gizli strateji').ok).toBe(false);
+    proposePact(room, hostPlayer.id, p2.id);
+    respondPact(room, p2.id, room.pacts[0].id, true);
+    expect(shareNoteWithAlly(room, hostPlayer.id, p2.id, 'Gizli strateji', base).ok).toBe(true);
+    expect(buildClientState(room, p2.id).privateState.sharedNotes).toHaveLength(1);
+    expect(buildClientState(room, p3.id).privateState.sharedNotes).toHaveLength(0);
+
+    // Yeni ajanda tipi: tone_pass (peaceful)
+    hostPlayer.agendas = [
+      {
+        id: 'ag-test-tone',
+        templateId: 'ag-tone-peaceful',
+        category: 'voting',
+        conditionType: 'tone_pass',
+        title: 'Güvercin',
+        description: 'Barışçıl geçsin',
+        targetTone: 'peaceful',
+        points: 35,
+        completed: false,
+      },
+    ];
+
+    advancePhase(room, base); // VOTING
+    submitVote(room, hostPlayer.id, room.proposals[0].id, 'YES');
+    submitVote(room, p2.id, room.proposals[0].id, 'YES');
+    advancePhase(room, base); // BULLETIN_AWARD
+
+    expect(hostPlayer.agendas[0].completed).toBe(true);
+    // 2. ödül oylaması (Kulis Kurdu)
+    expect(submitSchemerVote(room, hostPlayer.id, p2.id).ok).toBe(true);
+    expect(submitSchemerVote(room, p3.id, p2.id).ok).toBe(true);
+    advancePhase(room, base); // Tur 2
+    expect(p2.score).toBeGreaterThanOrEqual(15);
+  });
+
+  it('16. Ana menü karakter görünümü createRoom, joinRoom ve addBot içinde doğrulanır ve saklanır', () => {
+    const base = 1_700_000_000_000;
+    const { room, hostPlayer } = createRoom('CHAR1', 'Ayşe', base, {
+      suit: 'emerald-jacket',
+      neckwear: 'pearl',
+      eyewear: 'monocle',
+      hairStyle: 'bun',
+      pin: 'emerald',
+    });
+    expect(hostPlayer.characterAppearance.suit).toBe('emerald-jacket');
+    expect(hostPlayer.characterAppearance.eyewear).toBe('monocle');
+
+    const p2 = joinRoom(room, 'Mert', base, {
+      suit: 'burgundy-coat',
+      neckwear: 'sash',
+      eyewear: 'glasses',
+    }).player!;
+    expect(p2.characterAppearance.suit).toBe('burgundy-coat');
+    expect(p2.characterAppearance.neckwear).toBe('sash');
+
+    const b1 = addBot(room, hostPlayer.id, base);
+    const bot = room.players.find((p) => p.id === b1.botId)!;
+    expect(bot.characterAppearance.suit).toBeTruthy();
+
+    const state = buildClientState(room, hostPlayer.id, base);
+    const hostPub = state.publicState.players.find((p) => p.id === hostPlayer.id)!;
+    expect(hostPub.characterAppearance?.suit).toBe('emerald-jacket');
+
+    // Oyun başladığında her oyuncuya benzersiz arkaplan rengi atanır
+    startGame(room, hostPlayer.id, base);
+    const bgColors = room.players.map((p) => p.characterAppearance.bgColor);
+    expect(bgColors.every(Boolean)).toBe(true);
+    expect(new Set(bgColors).size).toBe(room.players.length);
   });
 });

@@ -8,30 +8,44 @@ import { Server, type Socket } from 'socket.io';
 import type {
   ActionResult,
   CardType,
+  CharacterAppearance,
+  CharacterId,
   CountryId,
+  CrisisSeverityMode,
+  CrisisToneMode,
   GameMode,
   ProposalTone,
   VoteChoice,
 } from '@konsey/shared';
 import {
   addBonusTime,
+  addBot,
   advancePhase,
   buildClientState,
   playCard,
   proposePact,
   randomizeCountries,
+  removeBot,
   respondPact,
+  selectCharacter,
   selectCountry,
   sendWhisper,
+  setCrisisSeverity,
+  setCrisisTone,
   setGameMode,
+  shareNoteWithAlly,
   startGame,
   submitAwardVote,
   submitProposal,
+  submitSchemerVote,
   submitShortlistVote,
   submitVote,
   useCountryActivePower,
+  voteExtendTime,
+  voteSkipPhase,
   type InternalRoom,
 } from './game/gameEngine.js';
+import { BotManager } from './game/botRunner.js';
 import { RoomManager } from './game/roomManager.js';
 import { TimerManager } from './game/timers.js';
 
@@ -53,8 +67,12 @@ const io = new Server(server, {
   },
 });
 
-const roomManager = new RoomManager();
 const timerManager = new TimerManager();
+const botManager = new BotManager();
+const roomManager = new RoomManager((code) => {
+  timerManager.clear(code);
+  botManager.clear(code);
+});
 
 interface SocketMeta {
   roomCode?: string;
@@ -71,6 +89,17 @@ function broadcastRoomState(room: InternalRoom): void {
   }
 }
 
+function syncRoomAutomation(room: InternalRoom): void {
+  timerManager.sync(room, (r) => {
+    syncRoomAutomation(r);
+    broadcastRoomState(r);
+  });
+  botManager.schedule(room, (botRoom) => {
+    maybeAutoAdvance(botRoom);
+    broadcastRoomState(botRoom);
+  });
+}
+
 function maybeAutoAdvance(room: InternalRoom): void {
   if (room.phase === 'PROPOSAL') {
     const allSubmitted = room.players.every((p) =>
@@ -78,13 +107,13 @@ function maybeAutoAdvance(room: InternalRoom): void {
     );
     if (allSubmitted) {
       advancePhase(room, Date.now());
-      timerManager.sync(room, (r) => broadcastRoomState(r));
+      syncRoomAutomation(room);
     }
   } else if (room.phase === 'SHORTLIST') {
     const allVoted = room.players.every((p) => Boolean(room.shortlistSelections[p.id]?.length));
     if (allVoted) {
       advancePhase(room, Date.now());
-      timerManager.sync(room, (r) => broadcastRoomState(r));
+      syncRoomAutomation(room);
     }
   } else if (room.phase === 'VOTING') {
     const shortlisted = room.proposals.filter((p) => p.shortlisted && !p.vetoedBy);
@@ -93,13 +122,15 @@ function maybeAutoAdvance(room: InternalRoom): void {
     );
     if (allVoted) {
       advancePhase(room, Date.now());
-      timerManager.sync(room, (r) => broadcastRoomState(r));
+      syncRoomAutomation(room);
     }
   } else if (room.phase === 'BULLETIN_AWARD') {
-    const allVoted = room.players.every((p) => Boolean(room.awardVotes[p.id]));
+    const allVoted = room.players.every(
+      (p) => Boolean(room.awardVotes[p.id]) && Boolean(room.schemerVotes[p.id])
+    );
     if (allVoted) {
       advancePhase(room, Date.now());
-      timerManager.sync(room, (r) => broadcastRoomState(r));
+      syncRoomAutomation(room);
     }
   }
 }
@@ -110,22 +141,38 @@ function bindSocket(socket: Socket, roomCode: string, playerId: string): void {
 }
 
 io.on('connection', (socket) => {
-  socket.on('room:create', (payload: { name: string }, cb?: (res: ActionResult) => void) => {
-    const { room, hostPlayer } = roomManager.create(payload?.name || 'Başkan');
-    bindSocket(socket, room.code, hostPlayer.id);
-    broadcastRoomState(room);
-    cb?.({
-      ok: true,
-      code: room.code,
-      playerId: hostPlayer.id,
-      sessionToken: hostPlayer.sessionToken,
-    });
-  });
+  socket.on(
+    'room:create',
+    (
+      payload: { name: string; characterAppearance?: Partial<CharacterAppearance> },
+      cb?: (res: ActionResult) => void
+    ) => {
+      const { room, hostPlayer } = roomManager.create(
+        payload?.name || 'Başkan',
+        payload?.characterAppearance
+      );
+      bindSocket(socket, room.code, hostPlayer.id);
+      broadcastRoomState(room);
+      cb?.({
+        ok: true,
+        code: room.code,
+        playerId: hostPlayer.id,
+        sessionToken: hostPlayer.sessionToken,
+      });
+    }
+  );
 
   socket.on(
     'room:join',
-    (payload: { code: string; name: string }, cb?: (res: ActionResult) => void) => {
-      const res = roomManager.join(payload?.code || '', payload?.name || 'Delege');
+    (
+      payload: { code: string; name: string; characterAppearance?: Partial<CharacterAppearance> },
+      cb?: (res: ActionResult) => void
+    ) => {
+      const res = roomManager.join(
+        payload?.code || '',
+        payload?.name || 'Delege',
+        payload?.characterAppearance
+      );
       if (!res.ok || !res.room || !res.player) {
         cb?.({ ok: false, error: res.error });
         return;
@@ -170,6 +217,74 @@ io.on('connection', (socket) => {
   });
 
   socket.on(
+    'room:crisis_tone',
+    (payload: { crisisTone: CrisisToneMode }, cb?: (res: ActionResult) => void) => {
+      const meta = socketMetaMap.get(socket.id);
+      const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+      if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+      const res = setCrisisTone(room, meta.playerId, payload.crisisTone);
+      if (res.ok) broadcastRoomState(room);
+      cb?.(res);
+    }
+  );
+
+  socket.on(
+    'room:crisis_severity',
+    (payload: { crisisSeverity: CrisisSeverityMode }, cb?: (res: ActionResult) => void) => {
+      const meta = socketMetaMap.get(socket.id);
+      const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+      if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+      const res = setCrisisSeverity(room, meta.playerId, payload.crisisSeverity);
+      if (res.ok) broadcastRoomState(room);
+      cb?.(res);
+    }
+  );
+
+  socket.on('room:add_bot', (_payload: unknown, cb?: (res: ActionResult) => void) => {
+    const meta = socketMetaMap.get(socket.id);
+    const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+    if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+    const res = addBot(room, meta.playerId, Date.now());
+    if (res.ok) broadcastRoomState(room);
+    cb?.(res);
+  });
+
+  socket.on(
+    'room:remove_bot',
+    (payload: { botId: string }, cb?: (res: ActionResult) => void) => {
+      const meta = socketMetaMap.get(socket.id);
+      const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+      if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+      const res = removeBot(room, meta.playerId, payload?.botId || '', Date.now());
+      if (res.ok) broadcastRoomState(room);
+      cb?.(res);
+    }
+  );
+
+  socket.on('room:leave', (_payload: unknown, cb?: (res: ActionResult) => void) => {
+    const meta = socketMetaMap.get(socket.id);
+    socketMetaMap.delete(socket.id);
+    if (meta?.roomCode && meta?.playerId) {
+      socket.leave(meta.roomCode);
+      const existing = roomManager.get(meta.roomCode);
+      if (existing) {
+        existing.voiceParticipantIds = existing.voiceParticipantIds.filter(
+          (id) => id !== meta.playerId
+        );
+        socket.to(meta.roomCode).emit('voice:peer_left', { playerId: meta.playerId });
+      }
+      const room = roomManager.leave(meta.roomCode, meta.playerId);
+      if (room) {
+        broadcastRoomState(room);
+      } else {
+        timerManager.clear(meta.roomCode);
+        botManager.clear(meta.roomCode);
+      }
+    }
+    cb?.({ ok: true });
+  });
+
+  socket.on(
     'room:country',
     (
       payload: { countryId: CountryId; customName?: string },
@@ -179,6 +294,18 @@ io.on('connection', (socket) => {
       const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
       if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
       const res = selectCountry(room, meta.playerId, payload.countryId, payload.customName);
+      if (res.ok) broadcastRoomState(room);
+      cb?.(res);
+    }
+  );
+
+  socket.on(
+    'room:character',
+    (payload: { characterId: CharacterId }, cb?: (res: ActionResult) => void) => {
+      const meta = socketMetaMap.get(socket.id);
+      const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+      if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+      const res = selectCharacter(room, meta.playerId, payload.characterId);
       if (res.ok) broadcastRoomState(room);
       cb?.(res);
     }
@@ -199,7 +326,7 @@ io.on('connection', (socket) => {
     if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
     const res = startGame(room, meta.playerId, Date.now());
     if (res.ok) {
-      timerManager.sync(room, (r) => broadcastRoomState(r));
+      syncRoomAutomation(room);
       broadcastRoomState(room);
     }
     cb?.(res);
@@ -262,6 +389,97 @@ io.on('connection', (socket) => {
         broadcastRoomState(room);
       }
       cb?.(res);
+    }
+  );
+
+  socket.on(
+    'game:schemer_award',
+    (payload: { targetPlayerId: string }, cb?: (res: ActionResult) => void) => {
+      const meta = socketMetaMap.get(socket.id);
+      const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+      if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+      const res = submitSchemerVote(room, meta.playerId, payload.targetPlayerId);
+      if (res.ok) {
+        maybeAutoAdvance(room);
+        broadcastRoomState(room);
+      }
+      cb?.(res);
+    }
+  );
+
+  socket.on('game:vote_extend_time', (_payload: unknown, cb?: (res: ActionResult) => void) => {
+    const meta = socketMetaMap.get(socket.id);
+    const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+    if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+    const res = voteExtendTime(room, meta.playerId, Date.now());
+    if (res.ok) {
+      if (res.extended) syncRoomAutomation(room);
+      broadcastRoomState(room);
+    }
+    cb?.(res);
+  });
+
+  socket.on('game:vote_skip_phase', (_payload: unknown, cb?: (res: ActionResult) => void) => {
+    const meta = socketMetaMap.get(socket.id);
+    const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+    if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+    const res = voteSkipPhase(room, meta.playerId, Date.now());
+    if (res.ok) {
+      if (res.skipped) syncRoomAutomation(room);
+      broadcastRoomState(room);
+    }
+    cb?.(res);
+  });
+
+  socket.on(
+    'game:share_note',
+    (payload: { toId: string; text: string }, cb?: (res: ActionResult) => void) => {
+      const meta = socketMetaMap.get(socket.id);
+      const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+      if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+      const res = shareNoteWithAlly(room, meta.playerId, payload.toId, payload.text, Date.now());
+      if (res.ok) broadcastRoomState(room);
+      cb?.(res);
+    }
+  );
+
+  // WebRTC Sesli Konuşma Sinyalleme
+  socket.on('voice:join', (_payload: unknown, cb?: (res: ActionResult) => void) => {
+    const meta = socketMetaMap.get(socket.id);
+    const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+    if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+    if (!room.voiceParticipantIds.includes(meta.playerId)) {
+      room.voiceParticipantIds.push(meta.playerId);
+    }
+    const peerIds = room.voiceParticipantIds.filter((id) => id !== meta.playerId);
+    socket.to(room.code).emit('voice:peer_joined', { playerId: meta.playerId });
+    broadcastRoomState(room);
+    cb?.({ ok: true, peerIds });
+  });
+
+  socket.on('voice:leave', (_payload: unknown, cb?: (res: ActionResult) => void) => {
+    const meta = socketMetaMap.get(socket.id);
+    const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
+    if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
+    room.voiceParticipantIds = room.voiceParticipantIds.filter((id) => id !== meta.playerId);
+    socket.to(room.code).emit('voice:peer_left', { playerId: meta.playerId });
+    broadcastRoomState(room);
+    cb?.({ ok: true });
+  });
+
+  socket.on(
+    'voice:signal',
+    (payload: { toPlayerId: string; signal: unknown }) => {
+      const meta = socketMetaMap.get(socket.id);
+      if (!meta?.roomCode || !meta?.playerId || !payload?.toPlayerId) return;
+      for (const [targetSocketId, targetMeta] of socketMetaMap.entries()) {
+        if (targetMeta.roomCode === meta.roomCode && targetMeta.playerId === payload.toPlayerId) {
+          io.to(targetSocketId).emit('voice:signal', {
+            fromPlayerId: meta.playerId,
+            signal: payload.signal,
+          });
+        }
+      }
     }
   );
 
@@ -344,9 +562,9 @@ io.on('connection', (socket) => {
     const meta = socketMetaMap.get(socket.id);
     const room = meta?.roomCode ? roomManager.get(meta.roomCode) : undefined;
     if (!room || !meta?.playerId) return cb?.({ ok: false, error: 'Oda bulunamadı.' });
-    const res = addBonusTime(room, meta.playerId, 30);
+    const res = addBonusTime(room, meta.playerId, 30, Date.now());
     if (res.ok) {
-      timerManager.sync(room, (r) => broadcastRoomState(r));
+      syncRoomAutomation(room);
       broadcastRoomState(room);
     }
     cb?.(res);
@@ -359,7 +577,7 @@ io.on('connection', (socket) => {
     const player = room.players.find((p) => p.id === meta.playerId);
     if (!player?.isHost) return cb?.({ ok: false, error: 'Sadece host fazı geçebilir.' });
     advancePhase(room, Date.now());
-    timerManager.sync(room, (r) => broadcastRoomState(r));
+    syncRoomAutomation(room);
     broadcastRoomState(room);
     cb?.({ ok: true });
   });
@@ -369,7 +587,13 @@ io.on('connection', (socket) => {
     socketMetaMap.delete(socket.id);
     if (meta?.roomCode && meta?.playerId) {
       const room = roomManager.markDisconnected(meta.roomCode, meta.playerId);
-      if (room) broadcastRoomState(room);
+      if (room) {
+        room.voiceParticipantIds = room.voiceParticipantIds.filter(
+          (id) => id !== meta.playerId
+        );
+        socket.to(room.code).emit('voice:peer_left', { playerId: meta.playerId });
+        broadcastRoomState(room);
+      }
     }
   });
 });
